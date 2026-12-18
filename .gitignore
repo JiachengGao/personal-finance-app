@@ -1,0 +1,14 @@
+# 财务数据和备份
+backups/
+finance-backup*.json
+*.backup.json
+
+# 个人配置和密钥
+.env
+.env.*
+!.env.example
+*.key
+
+# 临时文件
+*.log
+node_modules/

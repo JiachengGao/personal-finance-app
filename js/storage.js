@@ -1,0 +1,160 @@
+export const TRANSACTIONS_KEY = "personalFinance_v1";
+export const BUDGETS_KEY = "personalFinance_budgets_v1";
+
+let transactions = [];
+let budgets = {};
+
+export function getTransactions() {
+  return transactions;
+}
+
+export function getBudgets() {
+  return budgets;
+}
+
+export function validDate(value) {
+  if (typeof value !== "string" ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return false;
+  }
+
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(0);
+  date.setFullYear(year, month - 1, day);
+
+  return date.getFullYear() === year &&
+    date.getMonth() === month - 1 &&
+    date.getDate() === day;
+}
+
+export function validTransaction(transaction) {
+  return transaction && typeof transaction === "object" &&
+    !Array.isArray(transaction) &&
+    ["income", "expense"].includes(transaction.type) &&
+    typeof transaction.item === "string" &&
+    transaction.item.trim().length > 0 &&
+    typeof transaction.category === "string" &&
+    Number.isSafeInteger(transaction.cents) &&
+    transaction.cents > 0 &&
+    transaction.cents <= 100000000000 &&
+    (transaction.date === undefined || validDate(transaction.date));
+}
+
+export function validBudgets(value) {
+  return value && typeof value === "object" &&
+    !Array.isArray(value) &&
+    Object.entries(value).every(([month, cents]) =>
+      /^\d{4}-(0[1-9]|1[0-2])$/.test(month) &&
+      Number.isSafeInteger(cents) &&
+      cents >= 0 &&
+      cents <= 100000000000
+    );
+}
+
+export function save() {
+  try {
+    localStorage.setItem(TRANSACTIONS_KEY, JSON.stringify(transactions));
+    localStorage.setItem(BUDGETS_KEY, JSON.stringify(budgets));
+    document.getElementById("status").textContent =
+      "已尝试自动保存，请定期下载备份。";
+    return true;
+  } catch (error) {
+    document.getElementById("status").textContent =
+      "自动保存失败，请立即下载备份！";
+    return false;
+  }
+}
+
+export function load() {
+  try {
+    const raw = localStorage.getItem(TRANSACTIONS_KEY);
+    if (raw !== null) {
+      const data = JSON.parse(raw);
+      if (!Array.isArray(data) || !data.every(validTransaction)) {
+        throw new Error("交易数据格式错误");
+      }
+      transactions = data;
+    }
+  } catch (error) {
+    alert("读取交易记录失败，请使用备份恢复。");
+  }
+
+  try {
+    const raw = localStorage.getItem(BUDGETS_KEY);
+    if (raw !== null) {
+      const data = JSON.parse(raw);
+      if (!validBudgets(data)) {
+        throw new Error("预算格式错误");
+      }
+      budgets = data;
+    }
+  } catch (error) {
+    alert("读取预算失败，请检查备份。");
+  }
+}
+
+export function exportData() {
+  const data = { version: 2, transactions, budgets };
+  const blob = new Blob(
+    [JSON.stringify(data, null, 2)],
+    { type: "application/json" }
+  );
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "finance-backup-v2.json";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export function importData(file, onImported) {
+  if (file.size > 2000000) {
+    alert("备份文件过大");
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      const data = Array.isArray(parsed)
+        ? { transactions: parsed, budgets: {} }
+        : parsed;
+
+      if (
+        !data ||
+        !Array.isArray(data.transactions) ||
+        data.transactions.length > 10000 ||
+        !data.transactions.every(validTransaction) ||
+        !validBudgets(data.budgets)
+      ) {
+        throw new Error("无效备份格式");
+      }
+
+      if (!confirm("恢复备份会替换当前所有交易和预算，确定吗？")) {
+        return;
+      }
+
+      const previousTransactions = transactions;
+      const previousBudgets = budgets;
+      transactions = data.transactions;
+      budgets = data.budgets;
+
+      if (!save()) {
+        transactions = previousTransactions;
+        budgets = previousBudgets;
+        alert("恢复成功！但自动保存失败，请立即下载备份。");
+        return;
+      }
+
+      onImported();
+      alert("恢复成功！");
+    } catch (error) {
+      alert("恢复失败：" + error.message);
+    }
+  };
+  reader.onerror = () => alert("文件读取失败");
+  reader.readAsText(file);
+}

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>我的财务管家</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <h1>💰 Personal Finance Tracker</h1>
+  <h2>添加财务记录</h2>
+  <label for="date">交易日期：</label>
+  <input type="date" id="date">
+  <select id="type">
+    <option value="expense">支出 Expense</option>
+    <option value="income">收入 Income</option>
+  </select>
+  <input id="item" placeholder="项目名称">
+  <select id="category">
+    <option>餐饮</option>
+    <option>住房</option>
+    <option>交通</option>
+    <option>购物</option>
+    <option>娱乐</option>
+    <option>工资</option>
+    <option>其他</option>
+  </select>
+  <input id="amount" type="number" min="0.01" step="0.01" placeholder="金额">
+  <button id="addButton">添加记录</button>
+
+  <h2>📅 月度财务分析</h2>
+  <label for="month">选择月份：</label>
+  <input type="month" id="month">
+  <p class="income">月收入：$<span id="income">0.00</span></p>
+  <p class="expense">月支出：$<span id="expense">0.00</span></p>
+  <h2>月结余：<span id="balance">$0.00</span></h2>
+
+  <h2>🎯 月度预算</h2>
+  <label for="budget">本月支出预算（美元）：</label>
+  <input type="number" id="budget" min="0" step="0.01" placeholder="例如 2000">
+  <button id="budgetButton">保存预算</button>
+  <p>预算余额：<strong id="remaining">尚未设置</strong></p>
+
+  <h2>📊 分类支出</h2>
+  <ul id="categoryList"></ul>
+  <h2>📋 交易记录</h2>
+  <ul id="transactionList"></ul>
+
+  <h2>💾 数据管理</h2>
+  <button id="exportButton">下载备份</button>
+  <button id="importButton">恢复备份</button>
+  <input type="file" id="importFile" accept=".json,application/json" hidden>
+  <p id="status" role="status"></p>
+
+  <section>
+    <h2>🤖 AI 财务分析助手</h2>
+    <p>点击下面的按钮，生成当前月份的财务分析提示词。</p>
+    <button id="aiAnalysisButton" type="button">生成 AI 财务报告</button>
+    <h3>AI 分析提示词</h3>
+    <textarea id="aiReport" rows="15" readonly placeholder="财务报告将在这里显示..."></textarea>
+  </section>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
