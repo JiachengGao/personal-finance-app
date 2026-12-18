@@ -259,9 +259,15 @@ export function renderRecurring() {
 
   getRecurring().forEach((item, index) => {
     const li = document.createElement("li");
+    const frequencyLabel = {
+      monthly: "每月一次",
+      semiannual: "每半年一次",
+      annual: "每年一次"
+    }[item.frequency || "monthly"];
     li.textContent =
       `${item.name} | ${item.type} | $${(item.amountCents / 100).toFixed(2)} | ` +
-      `${item.category} | 每月${item.day}日`;
+      `${item.category} | ${frequencyLabel} | ` +
+      `${item.startMonth ? item.startMonth + " 开始 | " : ""}${item.day}日`;
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = "删除";
@@ -287,11 +293,18 @@ export function addRecurring() {
     document.getElementById("recurringAmount").value.trim();
   const category =
     document.getElementById("recurringCategory").value;
+  const frequency =
+    document.getElementById("recurringFrequency").value;
+  const startMonth =
+    document.getElementById("recurringStartMonth").value;
   const day = Number(document.getElementById("recurringDay").value);
   const amountCents = Math.round(Number(amountText) * 100);
 
   if (!name || !amountText || !Number.isSafeInteger(amountCents) ||
-      amountCents <= 0 || !Number.isInteger(day) || day < 1 || day > 31) {
+      amountCents <= 0 || !Number.isInteger(day) || day < 1 || day > 31 ||
+      !["monthly", "semiannual", "annual"].includes(frequency) ||
+      (frequency !== "monthly" &&
+        !/^\d{4}-(0[1-9]|1[0-2])$/.test(startMonth))) {
     showToast("请输入有效的定期交易信息");
     return;
   }
@@ -301,7 +314,10 @@ export function addRecurring() {
     type,
     amountCents,
     category,
-    day
+    day,
+    frequency,
+    startMonth: startMonth ||
+      new Date().toISOString().slice(0, 7)
   });
   save();
   renderRecurring();
@@ -310,13 +326,45 @@ export function addRecurring() {
   showToast("定期交易已添加");
 }
 
+export function shouldApplyRecurring(item, monthKey) {
+  if (!monthKey || !/^\d{4}-(0[1-9]|1[0-2])$/.test(monthKey)) {
+    return false;
+  }
+
+  const frequency = item.frequency || "monthly";
+  const startMonth = item.startMonth ||
+    monthKey;
+
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(startMonth)) {
+    return false;
+  }
+
+  const [startYear, startNumber] =
+    startMonth.split("-").map(Number);
+  const [targetYear, targetNumber] =
+    monthKey.split("-").map(Number);
+  const startIndex = startYear * 12 + startNumber - 1;
+  const targetIndex = targetYear * 12 + targetNumber - 1;
+
+  if (targetIndex < startIndex) return false;
+  if (frequency === "monthly") return true;
+
+  const interval =
+    frequency === "semiannual" ? 6 : 12;
+  return (targetIndex - startIndex) % interval === 0;
+}
+
 export function applyRecurringTransactions(month) {
   const monthKey = month || new Date().toISOString().slice(0, 7);
   const transactions = getTransactions();
   const marker = "recurring:";
 
   getRecurring().forEach(item => {
-    const id = `${marker}${monthKey}-${item.name}-${item.day}`;
+    if (!shouldApplyRecurring(item, monthKey)) return;
+
+    const id =
+      `${marker}${monthKey}-${item.name}-${item.day}-` +
+      `${item.frequency || "monthly"}-${item.startMonth || ""}`;
     const exists = transactions.some(transaction =>
       transaction.id === id
     );

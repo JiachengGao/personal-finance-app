@@ -3,10 +3,12 @@ import {
   validDate,
   validTransaction,
   validBudgets,
-  validSavings
+  validSavings,
+  validRecurring
 } from "./storage.js";
 import { money } from "./transactions.js";
 import { calculateMonthlyData } from "./analysis.js";
+import { shouldApplyRecurring } from "./ui.js";
 
 const results = [];
 
@@ -44,6 +46,46 @@ test("validSavings accepts an account", validSavings({
   balanceCents: 100000,
   aprBasisPoints: 250
 }));
+
+test("validRecurring accepts semiannual schedules", validRecurring({
+  name: "Insurance",
+  type: "expense",
+  amountCents: 30000,
+  category: "住房",
+  day: 15,
+  frequency: "semiannual",
+  startMonth: "2026-12"
+}));
+
+test("monthly recurring transactions apply every month",
+  shouldApplyRecurring({
+    frequency: "monthly",
+    startMonth: "2026-12"
+  }, "2027-03"));
+
+test("monthly recurring transactions do not apply before start month",
+  !shouldApplyRecurring({
+    frequency: "monthly",
+    startMonth: "2026-12"
+  }, "2026-11"));
+
+test("semiannual recurring transactions apply every six months",
+  shouldApplyRecurring({
+    frequency: "semiannual",
+    startMonth: "2026-12"
+  }, "2027-06"));
+
+test("semiannual recurring transactions skip off months",
+  !shouldApplyRecurring({
+    frequency: "semiannual",
+    startMonth: "2026-12"
+  }, "2027-02"));
+
+test("annual recurring transactions apply only after twelve months",
+  shouldApplyRecurring({
+    frequency: "annual",
+    startMonth: "2026-12"
+  }, "2027-12"));
 
 localStorage.setItem("personalFinance_v1", JSON.stringify([
   {

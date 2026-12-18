@@ -88,6 +88,26 @@ export function validSavings(value) {
       value.aprBasisPoints <= 100000);
 }
 
+export function validRecurring(value) {
+  return value && typeof value === "object" &&
+    !Array.isArray(value) &&
+    typeof value.name === "string" &&
+    value.name.trim().length > 0 &&
+    ["income", "expense"].includes(value.type) &&
+    typeof value.category === "string" &&
+    Number.isSafeInteger(value.amountCents) &&
+    value.amountCents > 0 &&
+    value.amountCents <= 100000000000 &&
+    Number.isInteger(value.day) &&
+    value.day >= 1 &&
+    value.day <= 31 &&
+    ["monthly", "semiannual", "annual"].includes(
+      value.frequency || "monthly"
+    ) &&
+    (value.startMonth === undefined ||
+      /^\d{4}-(0[1-9]|1[0-2])$/.test(value.startMonth));
+}
+
 export function save() {
   try {
     localStorage.setItem(TRANSACTIONS_KEY, JSON.stringify(transactions));
@@ -149,7 +169,12 @@ export function load() {
   for (const [key, validate, setter] of [
     [ACCOUNTS_KEY, Array.isArray, setAccounts],
     [GOALS_KEY, Array.isArray, setGoals],
-    [RECURRING_KEY, Array.isArray, setRecurring]
+    [
+      RECURRING_KEY,
+      data => Array.isArray(data) &&
+        data.every(validRecurring),
+      setRecurring
+    ]
   ]) {
     try {
       const raw = localStorage.getItem(key);
@@ -226,7 +251,8 @@ export function importData(file, onImported) {
         !validSavings(data.savings) ||
         !Array.isArray(data.accounts) ||
         !Array.isArray(data.goals) ||
-        !Array.isArray(data.recurring)
+        !Array.isArray(data.recurring) ||
+        !data.recurring.every(validRecurring)
       ) {
         throw new Error("无效备份格式");
       }
