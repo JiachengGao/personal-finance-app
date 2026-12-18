@@ -1,10 +1,51 @@
 body {
   font-family: Arial, sans-serif;
   background: #f4f7fb;
-  max-width: 600px;
-  margin: 50px auto;
+  min-height: 100vh;
+  margin: 0;
   padding: 30px;
   color: #243447;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.app-shell {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 28px;
+  background: rgba(255, 255, 255, 0.92);
+  border-radius: 18px;
+  box-shadow: 0 16px 40px rgba(37, 99, 235, 0.12);
+}
+
+.theme-toggle {
+  position: fixed;
+  top: 18px;
+  right: 18px;
+  z-index: 20;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+body.dark {
+  background: #111827;
+  color: #e5e7eb;
+}
+
+body.dark .app-shell,
+body.dark li,
+body.dark .chart-card {
+  background: #1f2937;
+  color: #e5e7eb;
+}
+
+body.dark input,
+body.dark select,
+body.dark textarea {
+  background: #374151;
+  color: #f9fafb;
+  border-color: #4b5563;
 }
 
 h1 {
@@ -56,4 +97,79 @@ li {
 #accountBalance,
 #accountApr {
   display: block;
+}
+
+.filter-grid {
+  display: grid;
+  grid-template-columns: 1fr 180px;
+  gap: 12px;
+}
+
+.chart-card {
+  padding: 12px;
+  background: white;
+  border-radius: 12px;
+  overflow-x: auto;
+}
+
+.budget-alert {
+  padding: 12px;
+  border-radius: 10px;
+  background: #dcfce7;
+  color: #166534;
+}
+
+.budget-alert-warning {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.budget-alert-danger {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.toast-container {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 30;
+  display: grid;
+  gap: 8px;
+}
+
+.toast {
+  min-width: 220px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #111827;
+  color: white;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+.toast button {
+  margin-left: 12px;
+  padding: 6px 10px;
+}
+
+@media (max-width: 640px) {
+  body {
+    padding: 12px;
+  }
+
+  .app-shell {
+    padding: 16px;
+    border-radius: 12px;
+  }
+
+  .filter-grid {
+    grid-template-columns: 1fr;
+  }
+
+  input,
+  select,
+  button,
+  textarea {
+    max-width: 100%;
+  }
 }

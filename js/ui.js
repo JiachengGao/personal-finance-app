@@ -1,0 +1,314 @@
+import {
+  getAccounts,
+  setAccounts,
+  getGoals,
+  setGoals,
+  getRecurring,
+  setRecurring,
+  getBudgets,
+  getTransactions,
+  save
+} from "./storage.js";
+import { calculateMonthlyData } from "./analysis.js";
+import { showToast } from "./toast.js";
+
+export { showToast };
+
+export function initTheme() {
+  const saved = localStorage.getItem("personalFinance_theme");
+  if (saved === "dark") {
+    document.body.classList.add("dark");
+  }
+  updateThemeButton();
+
+  document.getElementById("themeToggle")
+    .addEventListener("click", () => {
+      document.body.classList.toggle("dark");
+      localStorage.setItem(
+        "personalFinance_theme",
+        document.body.classList.contains("dark") ? "dark" : "light"
+      );
+      updateThemeButton();
+    });
+}
+
+function updateThemeButton() {
+  document.getElementById("themeToggle").textContent =
+    document.body.classList.contains("dark") ? "☀️" : "🌙";
+}
+
+export function filterTransactions() {
+  const query =
+    document.getElementById("transactionSearch").value.trim().toLowerCase();
+  const type =
+    document.getElementById("transactionTypeFilter").value;
+  const month = document.getElementById("month").value;
+
+  document.querySelectorAll("#transactionList li")
+    .forEach(li => {
+      const text = li.textContent.toLowerCase();
+      const matchesQuery = !query || text.includes(query);
+      const matchesType =
+        type === "all" ||
+        (type === "income" && text.includes("收入")) ||
+        (type === "expense" && text.includes("支出"));
+      li.hidden = !(matchesQuery && matchesType);
+    });
+}
+
+export function drawExpenseChart() {
+  const canvas = document.getElementById("expenseChart");
+  const context = canvas.getContext("2d");
+  const width = canvas.width;
+  const height = canvas.height;
+  context.clearRect(0, 0, width, height);
+
+  const monthValue = document.getElementById("month").value;
+  const [year, month] = monthValue.split("-").map(Number);
+  const values = [];
+  const labels = [];
+
+  for (let index = 5; index >= 0; index -= 1) {
+    const date = new Date(year, month - 1 - index, 1);
+    const key =
+      `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+    labels.push(key);
+    values.push(calculateMonthlyData(key).expenseCents);
+  }
+
+  const max = Math.max(...values, 1);
+  const chartHeight = height - 35;
+  const barWidth = (width - 40) / values.length - 10;
+
+  context.font = "12px Arial";
+  context.textAlign = "center";
+  context.fillStyle =
+    document.body.classList.contains("dark") ? "#e5e7eb" : "#243447";
+
+  values.forEach((value, index) => {
+    const barHeight = (value / max) * chartHeight;
+    const x = 20 + index * ((width - 40) / values.length);
+    const y = chartHeight - barHeight;
+    context.fillStyle = "#2563eb";
+    context.fillRect(x, y, barWidth, barHeight);
+    context.fillStyle =
+      document.body.classList.contains("dark") ? "#e5e7eb" : "#243447";
+    context.fillText(labels[index], x + barWidth / 2, height - 8);
+  });
+}
+
+export function renderBudgetAlert(expenseCents) {
+  const month = document.getElementById("month").value;
+  const budget = getBudgets()[month];
+  const alert = document.getElementById("budgetAlert");
+
+  if (budget === undefined) {
+    alert.textContent = "尚未设置本月预算。";
+    alert.className = "budget-alert";
+  } else {
+    const remaining = budget - expenseCents;
+    const ratio = budget === 0 ? 1 : expenseCents / budget;
+
+    if (remaining < 0) {
+      alert.textContent =
+        `预算已超支 $${(Math.abs(remaining) / 100).toFixed(2)}。`;
+      alert.className = "budget-alert budget-alert-danger";
+    } else if (ratio >= 0.8) {
+      alert.textContent =
+        `预算只剩 ${(remaining / 100).toFixed(2)}，已使用超过 80%。`;
+      alert.className = "budget-alert budget-alert-warning";
+    } else {
+      alert.textContent =
+        `预算状态正常，剩余 ${(remaining / 100).toFixed(2)}。`;
+      alert.className = "budget-alert";
+    }
+  }
+}
+
+export function renderAccounts() {
+  const list = document.getElementById("accountList");
+  list.replaceChildren();
+
+  getAccounts().forEach((account, index) => {
+    const li = document.createElement("li");
+    li.textContent =
+      `${account.name} | ${account.type} | $${(account.balanceCents / 100).toFixed(2)} `;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "删除";
+    button.addEventListener("click", () => {
+      const removed = getAccounts().splice(index, 1)[0];
+      save();
+      renderAccounts();
+      showToast("账户已删除", "撤销", () => {
+        getAccounts().splice(index, 0, removed);
+        save();
+        renderAccounts();
+      });
+    });
+    li.appendChild(button);
+    list.appendChild(li);
+  });
+}
+
+export function addAccount() {
+  const name = document.getElementById("newAccountName").value.trim();
+  const balanceText =
+    document.getElementById("newAccountBalance").value.trim();
+  const type = document.getElementById("newAccountType").value;
+  const balance = Number(balanceText);
+  const balanceCents = Math.round(balance * 100);
+
+  if (!name || !balanceText || !Number.isFinite(balance) ||
+      balance < 0 || !Number.isSafeInteger(balanceCents) ||
+      balanceCents > 100000000000 ||
+      Math.abs(balance * 100 - balanceCents) > 0.000001) {
+    showToast("请输入有效的账户名称和余额");
+    return;
+  }
+
+  getAccounts().push({ name, type, balanceCents });
+  save();
+  renderAccounts();
+  document.getElementById("newAccountName").value = "";
+  document.getElementById("newAccountBalance").value = "";
+  showToast("账户已添加");
+}
+
+export function renderGoals() {
+  const list = document.getElementById("goalList");
+  list.replaceChildren();
+
+  getGoals().forEach((goal, index) => {
+    const percent = goal.targetCents === 0
+      ? 0
+      : Math.min(100, Math.round(goal.savedCents / goal.targetCents * 100));
+    const li = document.createElement("li");
+    li.textContent =
+      `${goal.name}: $${(goal.savedCents / 100).toFixed(2)} / ` +
+      `$${(goal.targetCents / 100).toFixed(2)} (${percent}%)`;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "删除";
+    button.addEventListener("click", () => {
+      const removed = getGoals().splice(index, 1)[0];
+      save();
+      renderGoals();
+      showToast("目标已删除", "撤销", () => {
+        getGoals().splice(index, 0, removed);
+        save();
+        renderGoals();
+      });
+    });
+    li.appendChild(button);
+    list.appendChild(li);
+  });
+}
+
+export function saveGoal() {
+  const name = document.getElementById("goalName").value.trim();
+  const targetText = document.getElementById("goalTarget").value.trim();
+  const savedText = document.getElementById("goalSaved").value.trim();
+  const targetCents = Math.round(Number(targetText) * 100);
+  const savedCents = Math.round(Number(savedText || 0) * 100);
+
+  if (!name || !targetText || targetCents <= 0 ||
+      savedCents < 0 || !Number.isSafeInteger(targetCents) ||
+      !Number.isSafeInteger(savedCents)) {
+    showToast("请输入有效的目标名称、目标金额和已储蓄金额");
+    return;
+  }
+
+  getGoals().push({ name, targetCents, savedCents });
+  save();
+  renderGoals();
+  document.getElementById("goalName").value = "";
+  document.getElementById("goalTarget").value = "";
+  document.getElementById("goalSaved").value = "";
+  showToast("储蓄目标已保存");
+}
+
+export function renderRecurring() {
+  const list = document.getElementById("recurringList");
+  list.replaceChildren();
+
+  getRecurring().forEach((item, index) => {
+    const li = document.createElement("li");
+    li.textContent =
+      `${item.name} | ${item.type} | $${(item.amountCents / 100).toFixed(2)} | ` +
+      `${item.category} | 每月${item.day}日`;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "删除";
+    button.addEventListener("click", () => {
+      const removed = getRecurring().splice(index, 1)[0];
+      save();
+      renderRecurring();
+      showToast("定期交易已删除", "撤销", () => {
+        getRecurring().splice(index, 0, removed);
+        save();
+        renderRecurring();
+      });
+    });
+    li.appendChild(button);
+    list.appendChild(li);
+  });
+}
+
+export function addRecurring() {
+  const name = document.getElementById("recurringName").value.trim();
+  const type = document.getElementById("recurringType").value;
+  const amountText =
+    document.getElementById("recurringAmount").value.trim();
+  const category =
+    document.getElementById("recurringCategory").value;
+  const day = Number(document.getElementById("recurringDay").value);
+  const amountCents = Math.round(Number(amountText) * 100);
+
+  if (!name || !amountText || !Number.isSafeInteger(amountCents) ||
+      amountCents <= 0 || !Number.isInteger(day) || day < 1 || day > 31) {
+    showToast("请输入有效的定期交易信息");
+    return;
+  }
+
+  getRecurring().push({
+    name,
+    type,
+    amountCents,
+    category,
+    day
+  });
+  save();
+  renderRecurring();
+  document.getElementById("recurringName").value = "";
+  document.getElementById("recurringAmount").value = "";
+  showToast("定期交易已添加");
+}
+
+export function applyRecurringTransactions(month) {
+  const monthKey = month || new Date().toISOString().slice(0, 7);
+  const transactions = getTransactions();
+  const marker = "recurring:";
+
+  getRecurring().forEach(item => {
+    const id = `${marker}${monthKey}-${item.name}-${item.day}`;
+    const exists = transactions.some(transaction =>
+      transaction.id === id
+    );
+    if (exists) return;
+
+    const [year, monthNumber] = monthKey.split("-").map(Number);
+    const lastDay =
+      new Date(year, monthNumber, 0).getDate();
+    const day = String(Math.min(item.day, lastDay)).padStart(2, "0");
+    transactions.push({
+      id,
+      date: `${monthKey}-${day}`,
+      type: item.type,
+      item: item.name,
+      category: item.category,
+      cents: item.amountCents
+    });
+  });
+  save();
+}

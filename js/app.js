@@ -6,6 +6,19 @@ import {
   loadSavings,
   saveSavings
 } from "./savings.js";
+import {
+  initTheme,
+  filterTransactions,
+  drawExpenseChart,
+  renderBudgetAlert,
+  renderAccounts,
+  addAccount,
+  renderGoals,
+  saveGoal,
+  renderRecurring,
+  addRecurring,
+  applyRecurringTransactions
+} from "./ui.js";
 
 function today() {
   const date = new Date();
@@ -16,8 +29,12 @@ function today() {
 }
 
 function refresh() {
+  applyRecurringTransactions(document.getElementById("month").value);
   renderTransactions(refresh);
-  updateMonthlyAnalysis();
+  const data = updateMonthlyAnalysis();
+  filterTransactions();
+  drawExpenseChart();
+  renderBudgetAlert(data.expenseCents);
 }
 
 document.getElementById("date").value = today();
@@ -45,7 +62,22 @@ document.getElementById("aiAnalysisButton")
   .addEventListener("click", generateAIReport);
 document.getElementById("saveAccountButton")
   .addEventListener("click", saveSavings);
+document.getElementById("transactionSearch")
+  .addEventListener("input", filterTransactions);
+document.getElementById("transactionTypeFilter")
+  .addEventListener("change", filterTransactions);
+document.getElementById("addAccountButton")
+  .addEventListener("click", addAccount);
+document.getElementById("saveGoalButton")
+  .addEventListener("click", saveGoal);
+document.getElementById("addRecurringButton")
+  .addEventListener("click", addRecurring);
 
 load();
+applyRecurringTransactions(document.getElementById("month").value);
 loadSavings();
+initTheme();
+renderAccounts();
+renderGoals();
+renderRecurring();
 refresh();

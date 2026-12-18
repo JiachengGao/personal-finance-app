@@ -1,4 +1,5 @@
 import { getTransactions, save, validDate } from "./storage.js";
+import { showToast } from "./toast.js";
 
 export function money(cents) {
   return (cents / 100).toFixed(2);
@@ -29,10 +30,14 @@ export function addTransaction(onChanged) {
 }
 
 export function deleteTransaction(index, onChanged) {
-  if (!confirm("确定删除这笔记录吗？")) return;
-  getTransactions().splice(index, 1);
+  const removed = getTransactions().splice(index, 1)[0];
   save();
   onChanged();
+  showToast("交易已删除", "撤销", () => {
+    getTransactions().splice(index, 0, removed);
+    save();
+    onChanged();
+  });
 }
 
 export function renderTransactions(onChanged) {
@@ -50,7 +55,9 @@ export function renderTransactions(onChanged) {
     const li = document.createElement("li");
     const text = document.createElement("span");
     text.textContent =
-      `${transaction.date || "日期未指定"} | ${transaction.item} | ` +
+      `${transaction.date || "日期未指定"} | ` +
+      `${transaction.type === "income" ? "收入" : "支出"} | ` +
+      `${transaction.item} | ` +
       `${transaction.category} | $${money(transaction.cents)} `;
     text.style.color =
       transaction.type === "income" ? "#16a34a" : "#dc2626";

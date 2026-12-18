@@ -1,10 +1,16 @@
 export const TRANSACTIONS_KEY = "personalFinance_v1";
 export const BUDGETS_KEY = "personalFinance_budgets_v1";
 export const SAVINGS_KEY = "personalFinance_savings_v1";
+export const ACCOUNTS_KEY = "personalFinance_accounts_v1";
+export const GOALS_KEY = "personalFinance_goals_v1";
+export const RECURRING_KEY = "personalFinance_recurring_v1";
 
 let transactions = [];
 let budgets = {};
 let savings = null;
+let accounts = [];
+let goals = [];
+let recurring = [];
 
 export function getTransactions() {
   return transactions;
@@ -21,6 +27,13 @@ export function getSavings() {
 export function setSavings(value) {
   savings = value;
 }
+
+export function getAccounts() { return accounts; }
+export function setAccounts(value) { accounts = value; }
+export function getGoals() { return goals; }
+export function setGoals(value) { goals = value; }
+export function getRecurring() { return recurring; }
+export function setRecurring(value) { recurring = value; }
 
 export function validDate(value) {
   if (typeof value !== "string" ||
@@ -80,6 +93,9 @@ export function save() {
     localStorage.setItem(TRANSACTIONS_KEY, JSON.stringify(transactions));
     localStorage.setItem(BUDGETS_KEY, JSON.stringify(budgets));
     localStorage.setItem(SAVINGS_KEY, JSON.stringify(savings));
+    localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts));
+    localStorage.setItem(GOALS_KEY, JSON.stringify(goals));
+    localStorage.setItem(RECURRING_KEY, JSON.stringify(recurring));
     document.getElementById("status").textContent =
       "已尝试自动保存，请定期下载备份。";
     return true;
@@ -129,6 +145,23 @@ export function load() {
   } catch (error) {
     alert("读取储蓄账户失败，请检查备份。");
   }
+
+  for (const [key, validate, setter] of [
+    [ACCOUNTS_KEY, Array.isArray, setAccounts],
+    [GOALS_KEY, Array.isArray, setGoals],
+    [RECURRING_KEY, Array.isArray, setRecurring]
+  ]) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw !== null) {
+        const data = JSON.parse(raw);
+        if (!validate(data)) throw new Error("数据格式错误");
+        setter(data);
+      }
+    } catch (error) {
+      alert("读取部分财务数据失败，请检查备份。");
+    }
+  }
 }
 
 export function exportData() {
@@ -136,7 +169,10 @@ export function exportData() {
     version: 3,
     transactions,
     budgets,
-    savings
+    savings,
+    accounts,
+    goals,
+    recurring
   };
   const blob = new Blob(
     [JSON.stringify(data, null, 2)],
@@ -163,12 +199,22 @@ export function importData(file, onImported) {
     try {
       const parsed = JSON.parse(reader.result);
       const data = Array.isArray(parsed)
-        ? { transactions: parsed, budgets: {}, savings: null }
+        ? {
+            transactions: parsed,
+            budgets: {},
+            savings: null,
+            accounts: [],
+            goals: [],
+            recurring: []
+          }
         : {
             ...parsed,
             savings: parsed.savings === undefined
               ? null
-              : parsed.savings
+              : parsed.savings,
+            accounts: parsed.accounts || [],
+            goals: parsed.goals || [],
+            recurring: parsed.recurring || []
           };
 
       if (
@@ -177,7 +223,10 @@ export function importData(file, onImported) {
         data.transactions.length > 10000 ||
         !data.transactions.every(validTransaction) ||
         !validBudgets(data.budgets) ||
-        !validSavings(data.savings)
+        !validSavings(data.savings) ||
+        !Array.isArray(data.accounts) ||
+        !Array.isArray(data.goals) ||
+        !Array.isArray(data.recurring)
       ) {
         throw new Error("无效备份格式");
       }
@@ -189,14 +238,23 @@ export function importData(file, onImported) {
       const previousTransactions = transactions;
       const previousBudgets = budgets;
       const previousSavings = savings;
+      const previousAccounts = accounts;
+      const previousGoals = goals;
+      const previousRecurring = recurring;
       transactions = data.transactions;
       budgets = data.budgets;
       savings = data.savings;
+      accounts = data.accounts;
+      goals = data.goals;
+      recurring = data.recurring;
 
       if (!save()) {
         transactions = previousTransactions;
         budgets = previousBudgets;
         savings = previousSavings;
+        accounts = previousAccounts;
+        goals = previousGoals;
+        recurring = previousRecurring;
         alert("恢复成功！但自动保存失败，请立即下载备份。");
         return;
       }

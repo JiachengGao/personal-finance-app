@@ -6,7 +6,10 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+  <button id="themeToggle" class="theme-toggle" type="button" aria-label="切换主题">🌙</button>
+  <main class="app-shell">
   <h1>💰 Personal Finance Tracker</h1>
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
   <h2>添加财务记录</h2>
   <label for="date">交易日期：</label>
   <input type="date" id="date">
@@ -43,7 +46,23 @@
   <h2>📊 分类支出</h2>
   <ul id="categoryList"></ul>
   <h2>📋 交易记录</h2>
+  <div class="filter-grid">
+    <input id="transactionSearch" type="search" placeholder="搜索项目或类别">
+    <select id="transactionTypeFilter">
+      <option value="all">全部类型</option>
+      <option value="income">收入</option>
+      <option value="expense">支出</option>
+    </select>
+  </div>
   <ul id="transactionList"></ul>
+
+  <h2>📈 月度支出趋势</h2>
+  <div class="chart-card">
+    <canvas id="expenseChart" width="520" height="220" aria-label="月度支出柱状图"></canvas>
+  </div>
+
+  <h2>⚠️ 预算提醒</h2>
+  <p id="budgetAlert" class="budget-alert">预算状态正常。</p>
 
   <h2>🏦 储蓄账户</h2>
   <label for="accountName">账户名称：</label>
@@ -56,6 +75,55 @@
   <p>账户：<strong id="accountSummary">尚未设置</strong></p>
   <p>预计一年利息：<strong id="accountInterest">$0.00</strong></p>
   <p>预计一年余额：<strong id="accountProjected">$0.00</strong></p>
+
+  <h2>🏦 多账户管理</h2>
+  <label for="newAccountName">账户名称：</label>
+  <input id="newAccountName" placeholder="例如 储蓄账户">
+  <label for="newAccountBalance">余额（美元）：</label>
+  <input id="newAccountBalance" type="number" min="0" step="0.01" placeholder="例如 5000">
+  <label for="newAccountType">账户类型：</label>
+  <select id="newAccountType">
+    <option value="savings">储蓄</option>
+    <option value="checking">活期</option>
+    <option value="credit">信用卡</option>
+  </select>
+  <button id="addAccountButton">添加账户</button>
+  <ul id="accountList"></ul>
+
+  <h2>🎯 储蓄目标</h2>
+  <label for="goalName">目标名称：</label>
+  <input id="goalName" placeholder="例如 应急基金">
+  <label for="goalTarget">目标金额（美元）：</label>
+  <input id="goalTarget" type="number" min="0.01" step="0.01" placeholder="例如 10000">
+  <label for="goalSaved">已储蓄（美元）：</label>
+  <input id="goalSaved" type="number" min="0" step="0.01" placeholder="例如 2500">
+  <button id="saveGoalButton">保存目标</button>
+  <ul id="goalList"></ul>
+
+  <h2>🔁 定期交易</h2>
+  <label for="recurringName">交易名称：</label>
+  <input id="recurringName" placeholder="例如 房租">
+  <label for="recurringType">交易类型：</label>
+  <select id="recurringType">
+    <option value="expense">支出</option>
+    <option value="income">收入</option>
+  </select>
+  <label for="recurringAmount">金额（美元）：</label>
+  <input id="recurringAmount" type="number" min="0.01" step="0.01">
+  <label for="recurringCategory">类别：</label>
+  <select id="recurringCategory">
+    <option>餐饮</option>
+    <option>住房</option>
+    <option>交通</option>
+    <option>购物</option>
+    <option>娱乐</option>
+    <option>工资</option>
+    <option>其他</option>
+  </select>
+  <label for="recurringDay">每月日期：</label>
+  <input id="recurringDay" type="number" min="1" max="31" value="1">
+  <button id="addRecurringButton">添加定期交易</button>
+  <ul id="recurringList"></ul>
 
   <h2>💾 数据管理</h2>
   <button id="exportButton">下载备份</button>
@@ -70,6 +138,7 @@
     <h3>AI 分析提示词</h3>
     <textarea id="aiReport" rows="15" readonly placeholder="财务报告将在这里显示..."></textarea>
   </section>
+  </main>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>
