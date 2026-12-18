@@ -81,6 +81,7 @@ input {
 }
 
 #category,
+#type,
 #recurringCategory {
   min-width: 180px;
   min-height: 44px;
@@ -88,6 +89,30 @@ input {
   margin: 8px 0;
   box-sizing: border-box;
   font-size: 16px;
+}
+
+#type {
+  display: inline-block;
+}
+
+.editable-record {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  align-items: center;
+}
+
+.editable-record input,
+.editable-record select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+@media (max-width: 640px) {
+  .editable-record {
+    grid-template-columns: 1fr;
+  }
 }
 
 button {
