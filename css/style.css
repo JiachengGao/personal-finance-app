@@ -33,6 +33,26 @@ body.dark {
   color: #e5e7eb;
 }
 
+:root[data-theme="dark"] body {
+  background: #111827;
+  color: #e5e7eb;
+}
+
+:root[data-theme="dark"] .app-shell,
+:root[data-theme="dark"] li,
+:root[data-theme="dark"] .chart-card {
+  background: #1f2937;
+  color: #e5e7eb;
+}
+
+:root[data-theme="dark"] input,
+:root[data-theme="dark"] select,
+:root[data-theme="dark"] textarea {
+  background: #374151;
+  color: #f9fafb;
+  border-color: #4b5563;
+}
+
 body.dark .app-shell,
 body.dark li,
 body.dark .chart-card {

@@ -15,26 +15,51 @@ import { showToast } from "./toast.js";
 export { showToast };
 
 export function initTheme() {
-  const saved = localStorage.getItem("personalFinance_theme");
-  if (saved === "dark") {
-    document.body.classList.add("dark");
+  let saved = "light";
+  try {
+    saved = localStorage.getItem("personalFinance_theme") || "light";
+  } catch (error) {
+    saved = "light";
   }
+
+  applyTheme(saved);
   updateThemeButton();
 
   document.getElementById("themeToggle")
     .addEventListener("click", () => {
-      document.body.classList.toggle("dark");
-      localStorage.setItem(
-        "personalFinance_theme",
-        document.body.classList.contains("dark") ? "dark" : "light"
-      );
+      const nextTheme =
+        document.documentElement.dataset.theme === "dark"
+          ? "light"
+          : "dark";
+      applyTheme(nextTheme);
+      try {
+        localStorage.setItem("personalFinance_theme", nextTheme);
+      } catch (error) {
+        showToast("主题已切换，但无法保存偏好");
+      }
       updateThemeButton();
     });
 }
 
 function updateThemeButton() {
+  const button = document.getElementById("themeToggle");
   document.getElementById("themeToggle").textContent =
-    document.body.classList.contains("dark") ? "☀️" : "🌙";
+    document.documentElement.dataset.theme === "dark" ? "☀️" : "🌙";
+  button.setAttribute(
+    "aria-pressed",
+    document.documentElement.dataset.theme === "dark"
+      ? "true"
+      : "false"
+  );
+}
+
+function applyTheme(theme) {
+  document.documentElement.dataset.theme =
+    theme === "dark" ? "dark" : "light";
+  document.body.classList.toggle(
+    "dark",
+    theme === "dark"
+  );
 }
 
 export function filterTransactions() {

@@ -73,10 +73,10 @@ document.getElementById("saveGoalButton")
 document.getElementById("addRecurringButton")
   .addEventListener("click", addRecurring);
 
+initTheme();
 load();
 applyRecurringTransactions(document.getElementById("month").value);
 loadSavings();
-initTheme();
 renderAccounts();
 renderGoals();
 renderRecurring();
