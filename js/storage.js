@@ -98,12 +98,18 @@ export function validRecurring(value) {
     Number.isSafeInteger(value.amountCents) &&
     value.amountCents > 0 &&
     value.amountCents <= 100000000000 &&
-    Number.isInteger(value.day) &&
-    value.day >= 1 &&
-    value.day <= 31 &&
+    ((value.startDate !== undefined &&
+      /^\d{4}-\d{2}-\d{2}$/.test(value.startDate) &&
+      validDate(value.startDate)) ||
+     (Number.isInteger(value.day) &&
+      value.day >= 1 &&
+      value.day <= 31)) &&
     ["monthly", "semiannual", "annual"].includes(
       value.frequency || "monthly"
     ) &&
+    (value.startDate === undefined ||
+      /^\d{4}-\d{2}-\d{2}$/.test(value.startDate) &&
+      validDate(value.startDate)) &&
     (value.startMonth === undefined ||
       /^\d{4}-(0[1-9]|1[0-2])$/.test(value.startMonth));
 }

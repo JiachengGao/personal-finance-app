@@ -52,9 +52,8 @@ test("validRecurring accepts semiannual schedules", validRecurring({
   type: "expense",
   amountCents: 30000,
   category: "住房",
-  day: 15,
   frequency: "semiannual",
-  startMonth: "2026-12"
+  startDate: "2026-12-15"
 }));
 
 test("monthly recurring transactions apply every month",

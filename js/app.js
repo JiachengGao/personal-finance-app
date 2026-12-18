@@ -39,8 +39,7 @@ function refresh() {
 
 document.getElementById("date").value = today();
 document.getElementById("month").value = today().slice(0, 7);
-document.getElementById("recurringStartMonth").value =
-  today().slice(0, 7);
+document.getElementById("recurringStartDate").value = today();
 
 document.getElementById("addButton")
   .addEventListener("click", () => addTransaction(refresh));

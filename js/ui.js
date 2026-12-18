@@ -7,7 +7,8 @@ import {
   setRecurring,
   getBudgets,
   getTransactions,
-  save
+  save,
+  validDate
 } from "./storage.js";
 import { calculateMonthlyData } from "./analysis.js";
 import { showToast } from "./toast.js";
@@ -259,19 +260,33 @@ export function renderRecurring() {
 
   getRecurring().forEach((item, index) => {
     const li = document.createElement("li");
+    li.id = `recurring-${index}`;
     const frequencyLabel = {
       monthly: "每月一次",
       semiannual: "每半年一次",
       annual: "每年一次"
     }[item.frequency || "monthly"];
+    const startDate = item.startDate ||
+      (item.startMonth ? `${item.startMonth}-${String(item.day || 1).padStart(2, "0")}` : "");
     li.textContent =
       `${item.name} | ${item.type} | $${(item.amountCents / 100).toFixed(2)} | ` +
       `${item.category} | ${frequencyLabel} | ` +
-      `${item.startMonth ? item.startMonth + " 开始 | " : ""}${item.day}日`;
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = "删除";
-    button.addEventListener("click", () => {
+      `${startDate ? startDate + " 开始" : ""}`;
+
+    const editButton = document.createElement("button");
+    editButton.type = "button";
+    editButton.textContent = "编辑";
+    editButton.style.marginLeft = "10px";
+    editButton.addEventListener("click", () =>
+      editRecurring(index)
+    );
+
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.textContent = "删除";
+    deleteButton.style.marginLeft = "8px";
+    deleteButton.style.background = "#dc2626";
+    deleteButton.addEventListener("click", () => {
       const removed = getRecurring().splice(index, 1)[0];
       save();
       renderRecurring();
@@ -281,9 +296,112 @@ export function renderRecurring() {
         renderRecurring();
       });
     });
-    li.appendChild(button);
+    li.append(editButton, deleteButton);
     list.appendChild(li);
   });
+}
+
+export function editRecurring(index) {
+  const li = document.getElementById(`recurring-${index}`);
+  const item = getRecurring()[index];
+  if (!li || !item) return;
+
+  li.replaceChildren();
+  li.classList.add("editable-record");
+
+  const nameInput = document.createElement("input");
+  nameInput.value = item.name;
+
+  const typeSelect = document.createElement("select");
+  [["expense", "支出"], ["income", "收入"]].forEach(([value, label]) => {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = label;
+    option.selected = item.type === value;
+    typeSelect.appendChild(option);
+  });
+
+  const amountInput = document.createElement("input");
+  amountInput.type = "number";
+  amountInput.min = "0.01";
+  amountInput.step = "0.01";
+  amountInput.value = (item.amountCents / 100).toFixed(2);
+
+  const categorySelect = document.createElement("select");
+  ["餐饮", "住房", "交通", "购物", "娱乐", "教育", "工资", "其他"]
+    .forEach(category => {
+      const option = document.createElement("option");
+      option.value = category;
+      option.textContent = category;
+      option.selected = item.category === category;
+      categorySelect.appendChild(option);
+    });
+
+  const frequencySelect = document.createElement("select");
+  [
+    ["monthly", "每月一次"],
+    ["semiannual", "每半年一次（一年两次）"],
+    ["annual", "每年一次"]
+  ].forEach(([value, label]) => {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = label;
+    option.selected = (item.frequency || "monthly") === value;
+    frequencySelect.appendChild(option);
+  });
+
+  const dateInput = document.createElement("input");
+  dateInput.type = "date";
+  dateInput.value = item.startDate ||
+    (item.startMonth
+      ? `${item.startMonth}-${String(item.day || 1).padStart(2, "0")}`
+      : "");
+
+  const saveButton = document.createElement("button");
+  saveButton.textContent = "保存";
+  saveButton.addEventListener("click", () => {
+    const name = nameInput.value.trim();
+    const amount = Number(amountInput.value);
+    const amountCents = Math.round(amount * 100);
+
+    if (!name || !dateInput.value || !validDate(dateInput.value) ||
+        !Number.isFinite(amount) || amount <= 0 ||
+        !Number.isSafeInteger(amountCents) ||
+        amountCents > 100000000000 ||
+        Math.abs(amount * 100 - amountCents) > 0.000001) {
+      showToast("请输入有效的定期交易信息");
+      return;
+    }
+
+    getRecurring()[index] = {
+      name,
+      type: typeSelect.value,
+      amountCents,
+      category: categorySelect.value,
+      frequency: frequencySelect.value,
+      startDate: dateInput.value,
+      day: Number(dateInput.value.slice(-2))
+    };
+    save();
+    renderRecurring();
+    showToast("定期交易已更新");
+  });
+
+  const cancelButton = document.createElement("button");
+  cancelButton.textContent = "取消";
+  cancelButton.style.background = "#6b7280";
+  cancelButton.addEventListener("click", renderRecurring);
+
+  li.append(
+    nameInput,
+    typeSelect,
+    amountInput,
+    categorySelect,
+    frequencySelect,
+    dateInput,
+    saveButton,
+    cancelButton
+  );
 }
 
 export function addRecurring() {
@@ -295,16 +413,14 @@ export function addRecurring() {
     document.getElementById("recurringCategory").value;
   const frequency =
     document.getElementById("recurringFrequency").value;
-  const startMonth =
-    document.getElementById("recurringStartMonth").value;
-  const day = Number(document.getElementById("recurringDay").value);
+  const startDate =
+    document.getElementById("recurringStartDate").value;
   const amountCents = Math.round(Number(amountText) * 100);
 
   if (!name || !amountText || !Number.isSafeInteger(amountCents) ||
-      amountCents <= 0 || !Number.isInteger(day) || day < 1 || day > 31 ||
+      amountCents <= 0 || !validDate(startDate) ||
       !["monthly", "semiannual", "annual"].includes(frequency) ||
-      (frequency !== "monthly" &&
-        !/^\d{4}-(0[1-9]|1[0-2])$/.test(startMonth))) {
+      Math.abs(Number(amountText) * 100 - amountCents) > 0.000001) {
     showToast("请输入有效的定期交易信息");
     return;
   }
@@ -314,10 +430,9 @@ export function addRecurring() {
     type,
     amountCents,
     category,
-    day,
+    day: Number(startDate.slice(-2)),
     frequency,
-    startMonth: startMonth ||
-      new Date().toISOString().slice(0, 7)
+    startDate
   });
   save();
   renderRecurring();
@@ -332,15 +447,17 @@ export function shouldApplyRecurring(item, monthKey) {
   }
 
   const frequency = item.frequency || "monthly";
-  const startMonth = item.startMonth ||
-    monthKey;
+  const startDate = item.startDate ||
+    (item.startMonth
+      ? `${item.startMonth}-${String(item.day || 1).padStart(2, "0")}`
+      : monthKey + "-01");
 
-  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(startMonth)) {
+  if (!validDate(startDate)) {
     return false;
   }
 
   const [startYear, startNumber] =
-    startMonth.split("-").map(Number);
+    startDate.slice(0, 7).split("-").map(Number);
   const [targetYear, targetNumber] =
     monthKey.split("-").map(Number);
   const startIndex = startYear * 12 + startNumber - 1;
@@ -362,9 +479,18 @@ export function applyRecurringTransactions(month) {
   getRecurring().forEach(item => {
     if (!shouldApplyRecurring(item, monthKey)) return;
 
+    const legacyStartDate = item.startMonth
+      ? `${item.startMonth}-${String(item.day || 1).padStart(2, "0")}`
+      : "";
+    const startDate = item.startDate || legacyStartDate;
+    const requestedDay =
+      startDate && /^\d{4}-\d{2}-\d{2}$/.test(startDate)
+        ? Number(startDate.slice(-2))
+        : item.day || 1;
+
     const id =
       `${marker}${monthKey}-${item.name}-${item.day}-` +
-      `${item.frequency || "monthly"}-${item.startMonth || ""}`;
+      `${item.frequency || "monthly"}-${item.startDate || item.startMonth || ""}`;
     const exists = transactions.some(transaction =>
       transaction.id === id
     );
@@ -373,7 +499,7 @@ export function applyRecurringTransactions(month) {
     const [year, monthNumber] = monthKey.split("-").map(Number);
     const lastDay =
       new Date(year, monthNumber, 0).getDate();
-    const day = String(Math.min(item.day, lastDay)).padStart(2, "0");
+    const day = String(Math.min(requestedDay, lastDay)).padStart(2, "0");
     transactions.push({
       id,
       date: `${monthKey}-${day}`,
