@@ -45,6 +45,18 @@
   <h2>📋 交易记录</h2>
   <ul id="transactionList"></ul>
 
+  <h2>🏦 储蓄账户</h2>
+  <label for="accountName">账户名称：</label>
+  <input id="accountName" placeholder="例如 储蓄账户">
+  <label for="accountBalance">账户余额（美元）：</label>
+  <input id="accountBalance" type="number" min="0" step="0.01" placeholder="例如 5000">
+  <label for="accountApr">年利率 APR（%）：</label>
+  <input id="accountApr" type="number" min="0" step="0.01" placeholder="例如 2.50">
+  <button id="saveAccountButton">保存储蓄账户</button>
+  <p>账户：<strong id="accountSummary">尚未设置</strong></p>
+  <p>预计一年利息：<strong id="accountInterest">$0.00</strong></p>
+  <p>预计一年余额：<strong id="accountProjected">$0.00</strong></p>
+
   <h2>💾 数据管理</h2>
   <button id="exportButton">下载备份</button>
   <button id="importButton">恢复备份</button>

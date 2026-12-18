@@ -2,6 +2,10 @@ import { load, exportData, importData } from "./storage.js";
 import { addTransaction, renderTransactions } from "./transactions.js";
 import { saveBudget } from "./budget.js";
 import { updateMonthlyAnalysis, generateAIReport } from "./analysis.js";
+import {
+  loadSavings,
+  saveSavings
+} from "./savings.js";
 
 function today() {
   const date = new Date();
@@ -39,6 +43,9 @@ document.getElementById("importFile")
   });
 document.getElementById("aiAnalysisButton")
   .addEventListener("click", generateAIReport);
+document.getElementById("saveAccountButton")
+  .addEventListener("click", saveSavings);
 
 load();
+loadSavings();
 refresh();

@@ -1,8 +1,10 @@
 export const TRANSACTIONS_KEY = "personalFinance_v1";
 export const BUDGETS_KEY = "personalFinance_budgets_v1";
+export const SAVINGS_KEY = "personalFinance_savings_v1";
 
 let transactions = [];
 let budgets = {};
+let savings = null;
 
 export function getTransactions() {
   return transactions;
@@ -10,6 +12,14 @@ export function getTransactions() {
 
 export function getBudgets() {
   return budgets;
+}
+
+export function getSavings() {
+  return savings;
+}
+
+export function setSavings(value) {
+  savings = value;
 }
 
 export function validDate(value) {
@@ -51,10 +61,25 @@ export function validBudgets(value) {
     );
 }
 
+export function validSavings(value) {
+  return value === null ||
+    (value && typeof value === "object" &&
+      !Array.isArray(value) &&
+      typeof value.name === "string" &&
+      value.name.trim().length > 0 &&
+      Number.isSafeInteger(value.balanceCents) &&
+      value.balanceCents >= 0 &&
+      value.balanceCents <= 100000000000 &&
+      Number.isSafeInteger(value.aprBasisPoints) &&
+      value.aprBasisPoints >= 0 &&
+      value.aprBasisPoints <= 100000);
+}
+
 export function save() {
   try {
     localStorage.setItem(TRANSACTIONS_KEY, JSON.stringify(transactions));
     localStorage.setItem(BUDGETS_KEY, JSON.stringify(budgets));
+    localStorage.setItem(SAVINGS_KEY, JSON.stringify(savings));
     document.getElementById("status").textContent =
       "已尝试自动保存，请定期下载备份。";
     return true;
@@ -91,10 +116,28 @@ export function load() {
   } catch (error) {
     alert("读取预算失败，请检查备份。");
   }
+
+  try {
+    const raw = localStorage.getItem(SAVINGS_KEY);
+    if (raw !== null) {
+      const data = JSON.parse(raw);
+      if (!validSavings(data)) {
+        throw new Error("储蓄账户格式错误");
+      }
+      savings = data;
+    }
+  } catch (error) {
+    alert("读取储蓄账户失败，请检查备份。");
+  }
 }
 
 export function exportData() {
-  const data = { version: 2, transactions, budgets };
+  const data = {
+    version: 3,
+    transactions,
+    budgets,
+    savings
+  };
   const blob = new Blob(
     [JSON.stringify(data, null, 2)],
     { type: "application/json" }
@@ -120,15 +163,21 @@ export function importData(file, onImported) {
     try {
       const parsed = JSON.parse(reader.result);
       const data = Array.isArray(parsed)
-        ? { transactions: parsed, budgets: {} }
-        : parsed;
+        ? { transactions: parsed, budgets: {}, savings: null }
+        : {
+            ...parsed,
+            savings: parsed.savings === undefined
+              ? null
+              : parsed.savings
+          };
 
       if (
         !data ||
         !Array.isArray(data.transactions) ||
         data.transactions.length > 10000 ||
         !data.transactions.every(validTransaction) ||
-        !validBudgets(data.budgets)
+        !validBudgets(data.budgets) ||
+        !validSavings(data.savings)
       ) {
         throw new Error("无效备份格式");
       }
@@ -139,12 +188,15 @@ export function importData(file, onImported) {
 
       const previousTransactions = transactions;
       const previousBudgets = budgets;
+      const previousSavings = savings;
       transactions = data.transactions;
       budgets = data.budgets;
+      savings = data.savings;
 
       if (!save()) {
         transactions = previousTransactions;
         budgets = previousBudgets;
+        savings = previousSavings;
         alert("恢复成功！但自动保存失败，请立即下载备份。");
         return;
       }
