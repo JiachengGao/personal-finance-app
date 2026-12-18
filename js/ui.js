@@ -157,8 +157,13 @@ export function renderAccounts() {
 
   getAccounts().forEach((account, index) => {
     const li = document.createElement("li");
+    const aprText = account.type === "savings"
+      ? ` | APR ${(account.aprBasisPoints || 0) / 100}%`
+      : "";
     li.textContent =
-      `${account.name} | ${account.type} | $${(account.balanceCents / 100).toFixed(2)} `;
+      `${account.name} | ${account.type === "savings" ? "储蓄" :
+        account.type === "checking" ? "活期" : "信用卡"} | ` +
+      `$${(account.balanceCents / 100).toFixed(2)}${aprText} `;
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = "删除";
@@ -182,18 +187,31 @@ export function addAccount() {
   const balanceText =
     document.getElementById("newAccountBalance").value.trim();
   const type = document.getElementById("newAccountType").value;
+  const aprText =
+    document.getElementById("newAccountApr").value.trim();
+  const apr = Number(aprText || 0);
+  const aprBasisPoints = Math.round(apr * 100);
   const balance = Number(balanceText);
   const balanceCents = Math.round(balance * 100);
 
   if (!name || !balanceText || !Number.isFinite(balance) ||
       balance < 0 || !Number.isSafeInteger(balanceCents) ||
       balanceCents > 100000000000 ||
-      Math.abs(balance * 100 - balanceCents) > 0.000001) {
+      Math.abs(balance * 100 - balanceCents) > 0.000001 ||
+      !Number.isSafeInteger(aprBasisPoints) ||
+      aprBasisPoints < 0 ||
+      aprBasisPoints > 100000 ||
+      Math.abs(apr * 100 - aprBasisPoints) > 0.000001) {
     showToast("请输入有效的账户名称和余额");
     return;
   }
 
-  getAccounts().push({ name, type, balanceCents });
+  getAccounts().push({
+    name,
+    type,
+    balanceCents,
+    aprBasisPoints: type === "savings" ? aprBasisPoints : 0
+  });
   save();
   renderAccounts();
   document.getElementById("newAccountName").value = "";

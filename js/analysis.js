@@ -1,4 +1,9 @@
-import { getTransactions, getBudgets } from "./storage.js";
+import {
+  getTransactions,
+  getBudgets,
+  getAccounts,
+  getGoals
+} from "./storage.js";
 import { renderBudget } from "./budget.js";
 import { money } from "./transactions.js";
 
@@ -135,4 +140,59 @@ ${categorySummary || "本月没有支出记录"}
 注意：这些数据不包含我的全部资产和负债，
 所以不要直接作出投资或贷款决策。
 `;
+}
+
+export function updateFinalSummary() {
+  const month = document.getElementById("month").value;
+  const data = calculateMonthlyData(month);
+  const budget = getBudgets()[month];
+  const accounts = getAccounts();
+  const goals = getGoals();
+  const summary = document.getElementById("finalSummary");
+
+  const accountTotal = accounts.reduce(
+    (total, account) =>
+      account.type === "credit"
+        ? total - account.balanceCents
+        : total + account.balanceCents,
+    0
+  );
+  const goalProgress = goals.map(goal =>
+    `${goal.name}: ${goal.targetCents === 0
+      ? "0"
+      : Math.min(100, Math.round(goal.savedCents / goal.targetCents * 100))}%`
+  ).join("；");
+
+  summary.replaceChildren();
+  const monthParagraph = document.createElement("p");
+  const monthStrong = document.createElement("strong");
+  monthStrong.textContent = month;
+  monthParagraph.appendChild(monthStrong);
+
+  const totalsParagraph = document.createElement("p");
+  totalsParagraph.textContent =
+    `收入：$${money(data.incomeCents)} | ` +
+    `支出：$${money(data.expenseCents)} | ` +
+    `结余：$${money(data.balanceCents)}`;
+
+  const budgetParagraph = document.createElement("p");
+  budgetParagraph.textContent = budget === undefined
+    ? "预算：尚未设置"
+    : `预算：$${money(budget)}，剩余 $${money(budget - data.expenseCents)}`;
+
+  const accountParagraph = document.createElement("p");
+  accountParagraph.textContent =
+    `账户净余额：$${money(accountTotal)}`;
+
+  const goalParagraph = document.createElement("p");
+  goalParagraph.textContent =
+    `储蓄目标：${goalProgress || "尚无目标"}`;
+
+  summary.append(
+    monthParagraph,
+    totalsParagraph,
+    budgetParagraph,
+    accountParagraph,
+    goalParagraph
+  );
 }

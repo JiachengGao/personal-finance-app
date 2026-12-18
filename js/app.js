@@ -3,10 +3,6 @@ import { addTransaction, renderTransactions } from "./transactions.js";
 import { saveBudget } from "./budget.js";
 import { updateMonthlyAnalysis, generateAIReport } from "./analysis.js";
 import {
-  loadSavings,
-  saveSavings
-} from "./savings.js";
-import {
   initTheme,
   filterTransactions,
   drawExpenseChart,
@@ -19,6 +15,7 @@ import {
   addRecurring,
   applyRecurringTransactions
 } from "./ui.js";
+import { updateFinalSummary } from "./analysis.js";
 
 function today() {
   const date = new Date();
@@ -35,6 +32,7 @@ function refresh() {
   filterTransactions();
   drawExpenseChart();
   renderBudgetAlert(data.expenseCents);
+  updateFinalSummary();
 }
 
 document.getElementById("date").value = today();
@@ -61,8 +59,6 @@ document.getElementById("importFile")
   });
 document.getElementById("aiAnalysisButton")
   .addEventListener("click", generateAIReport);
-document.getElementById("saveAccountButton")
-  .addEventListener("click", saveSavings);
 document.getElementById("transactionSearch")
   .addEventListener("input", filterTransactions);
 document.getElementById("transactionTypeFilter")
@@ -73,11 +69,17 @@ document.getElementById("saveGoalButton")
   .addEventListener("click", saveGoal);
 document.getElementById("addRecurringButton")
   .addEventListener("click", addRecurring);
+document.getElementById("newAccountType")
+  .addEventListener("change", event => {
+    document.getElementById("newAccountApr").hidden =
+      event.target.value !== "savings";
+    document.getElementById("newAccountAprLabel").hidden =
+      event.target.value !== "savings";
+  });
 
 initTheme();
 load();
 applyRecurringTransactions(document.getElementById("month").value);
-loadSavings();
 renderAccounts();
 renderGoals();
 renderRecurring();

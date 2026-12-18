@@ -2,150 +2,204 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>我的财务管家</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <button id="themeToggle" class="theme-toggle" type="button" aria-label="切换主题">🌙</button>
   <main class="app-shell">
-  <h1>💰 Personal Finance Tracker</h1>
-  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
-  <h2>添加财务记录</h2>
-  <label for="date">交易日期：</label>
-  <input type="date" id="date">
-  <select id="type">
-    <option value="expense">支出</option>
-    <option value="income">收入</option>
-  </select>
-  <input id="item" placeholder="项目名称">
-  <select id="category">
-    <option>餐饮</option>
-    <option>住房</option>
-    <option>交通</option>
-    <option>购物</option>
-    <option>娱乐</option>
-    <option>教育</option>
-    <option>工资</option>
-    <option>其他</option>
-  </select>
-  <input id="amount" type="number" min="0.01" step="0.01" placeholder="金额">
-  <button id="addButton">添加记录</button>
+    <h1>💰 Personal Finance Tracker</h1>
+    <div id="toastContainer" class="toast-container" aria-live="polite"></div>
 
-  <h2>📅 月度财务分析</h2>
-  <label for="month">选择月份：</label>
-  <input type="month" id="month">
-  <p class="income">月收入：$<span id="income">0.00</span></p>
-  <p class="expense">月支出：$<span id="expense">0.00</span></p>
-  <h2>月结余：<span id="balance">$0.00</span></h2>
+    <section class="panel panel-primary">
+      <h2>添加财务记录</h2>
+      <div class="form-grid">
+        <label for="date">交易日期：
+          <input type="date" id="date">
+        </label>
+        <label for="type">交易类型：
+          <select id="type">
+            <option value="expense">支出</option>
+            <option value="income">收入</option>
+          </select>
+        </label>
+        <label for="item">项目名称：
+          <input id="item" placeholder="项目名称">
+        </label>
+        <label for="category">类别：
+          <select id="category">
+            <option>餐饮</option>
+            <option>住房</option>
+            <option>交通</option>
+            <option>购物</option>
+            <option>娱乐</option>
+            <option>教育</option>
+            <option>工资</option>
+            <option>其他</option>
+          </select>
+        </label>
+        <label for="amount">金额：
+          <input id="amount" type="number" min="0.01" step="0.01" placeholder="金额">
+        </label>
+        <button id="addButton" class="primary-action">添加记录</button>
+      </div>
+    </section>
 
-  <h2>🎯 月度预算</h2>
-  <label for="budget">本月支出预算（美元）：</label>
-  <input type="number" id="budget" min="0" step="0.01" placeholder="例如 2000">
-  <button id="budgetButton">保存预算</button>
-  <p>预算余额：<strong id="remaining">尚未设置</strong></p>
+    <section class="panel panel-primary">
+      <h2>📅 月度财务概览</h2>
+      <label for="month">选择月份：
+        <input type="month" id="month">
+      </label>
+      <div class="summary-grid">
+        <div class="metric"><span>月收入</span><strong class="income">$<span id="income">0.00</span></strong></div>
+        <div class="metric"><span>月支出</span><strong class="expense">$<span id="expense">0.00</span></strong></div>
+        <div class="metric"><span>月结余</span><strong id="balance">$0.00</strong></div>
+      </div>
+      <p id="budgetAlert" class="budget-alert">预算状态正常。</p>
+    </section>
 
-  <h2>📊 分类支出</h2>
-  <ul id="categoryList"></ul>
-  <h2>📋 交易记录</h2>
-  <div class="filter-grid">
-    <input id="transactionSearch" type="search" placeholder="搜索项目或类别">
-    <select id="transactionTypeFilter">
-      <option value="all">全部类型</option>
-      <option value="income">收入</option>
-      <option value="expense">支出</option>
-    </select>
-  </div>
-  <ul id="transactionList"></ul>
+    <details class="foldable" open>
+      <summary>📋 交易记录与分类支出</summary>
+      <div class="details-content">
+        <div class="filter-grid">
+          <input id="transactionSearch" type="search" placeholder="搜索项目或类别">
+          <select id="transactionTypeFilter">
+            <option value="all">全部类型</option>
+            <option value="income">收入</option>
+            <option value="expense">支出</option>
+          </select>
+        </div>
+        <ul id="transactionList"></ul>
+        <h3>分类支出</h3>
+        <ul id="categoryList"></ul>
+      </div>
+    </details>
 
-  <h2>📈 月度支出趋势</h2>
-  <div class="chart-card">
-    <canvas id="expenseChart" width="520" height="220" aria-label="月度支出柱状图"></canvas>
-  </div>
+    <details class="foldable">
+      <summary>🎯 月度预算与支出趋势</summary>
+      <div class="details-content">
+        <label for="budget">本月支出预算（美元）：</label>
+        <input type="number" id="budget" min="0" step="0.01" placeholder="例如 2000">
+        <button id="budgetButton">保存预算</button>
+        <p>预算余额：<strong id="remaining">尚未设置</strong></p>
+        <h3>📈 月度支出趋势</h3>
+        <div class="chart-card">
+          <canvas id="expenseChart" width="520" height="220" aria-label="月度支出柱状图"></canvas>
+        </div>
+      </div>
+    </details>
 
-  <h2>⚠️ 预算提醒</h2>
-  <p id="budgetAlert" class="budget-alert">预算状态正常。</p>
+    <details class="foldable">
+      <summary>🏦 账户管理</summary>
+      <div class="details-content">
+        <div class="form-grid compact-grid">
+          <label for="newAccountName">账户名称：
+            <input id="newAccountName" placeholder="例如 储蓄账户">
+          </label>
+          <label for="newAccountBalance">余额（美元）：
+            <input id="newAccountBalance" type="number" min="0" step="0.01" placeholder="例如 5000">
+          </label>
+          <label for="newAccountType">账户类型：
+            <select id="newAccountType">
+              <option value="savings">储蓄</option>
+              <option value="checking">活期</option>
+              <option value="credit">信用卡</option>
+            </select>
+          </label>
+          <label for="newAccountApr" id="newAccountAprLabel">年利率 APR（%）：
+            <input id="newAccountApr" type="number" min="0" step="0.01" placeholder="例如 2.50" value="0">
+          </label>
+          <button id="addAccountButton" class="primary-action">添加账户</button>
+        </div>
+        <ul id="accountList"></ul>
+      </div>
+    </details>
 
-  <h2>🏦 储蓄账户</h2>
-  <label for="accountName">账户名称：</label>
-  <input id="accountName" placeholder="例如 储蓄账户">
-  <label for="accountBalance">账户余额（美元）：</label>
-  <input id="accountBalance" type="number" min="0" step="0.01" placeholder="例如 5000">
-  <label for="accountApr">年利率 APR（%）：</label>
-  <input id="accountApr" type="number" min="0" step="0.01" placeholder="例如 2.50">
-  <button id="saveAccountButton">保存储蓄账户</button>
-  <p>账户：<strong id="accountSummary">尚未设置</strong></p>
-  <p>预计一年利息：<strong id="accountInterest">$0.00</strong></p>
-  <p>预计一年余额：<strong id="accountProjected">$0.00</strong></p>
+    <details class="foldable">
+      <summary>🎯 储蓄目标</summary>
+      <div class="details-content">
+        <div class="form-grid compact-grid">
+          <label for="goalName">目标名称：
+            <input id="goalName" placeholder="例如 应急基金">
+          </label>
+          <label for="goalTarget">目标金额（美元）：
+            <input id="goalTarget" type="number" min="0.01" step="0.01" placeholder="例如 10000">
+          </label>
+          <label for="goalSaved">已储蓄（美元）：
+            <input id="goalSaved" type="number" min="0" step="0.01" placeholder="例如 2500">
+          </label>
+          <button id="saveGoalButton" class="primary-action">保存目标</button>
+        </div>
+        <ul id="goalList"></ul>
+      </div>
+    </details>
 
-  <h2>🏦 多账户管理</h2>
-  <label for="newAccountName">账户名称：</label>
-  <input id="newAccountName" placeholder="例如 储蓄账户">
-  <label for="newAccountBalance">余额（美元）：</label>
-  <input id="newAccountBalance" type="number" min="0" step="0.01" placeholder="例如 5000">
-  <label for="newAccountType">账户类型：</label>
-  <select id="newAccountType">
-    <option value="savings">储蓄</option>
-    <option value="checking">活期</option>
-    <option value="credit">信用卡</option>
-  </select>
-  <button id="addAccountButton">添加账户</button>
-  <ul id="accountList"></ul>
+    <details class="foldable">
+      <summary>🔁 定期交易</summary>
+      <div class="details-content">
+        <div class="form-grid compact-grid">
+          <label for="recurringName">交易名称：
+            <input id="recurringName" placeholder="例如 房租">
+          </label>
+          <label for="recurringType">交易类型：
+            <select id="recurringType">
+              <option value="expense">支出</option>
+              <option value="income">收入</option>
+            </select>
+          </label>
+          <label for="recurringAmount">金额（美元）：
+            <input id="recurringAmount" type="number" min="0.01" step="0.01">
+          </label>
+          <label for="recurringCategory">类别：
+            <select id="recurringCategory">
+              <option>餐饮</option><option>住房</option><option>交通</option>
+              <option>购物</option><option>娱乐</option><option>教育</option>
+              <option>工资</option><option>其他</option>
+            </select>
+          </label>
+          <label for="recurringFrequency">发生频率：
+            <select id="recurringFrequency">
+              <option value="monthly">每月一次</option>
+              <option value="semiannual">每半年一次（一年两次）</option>
+              <option value="annual">每年一次</option>
+            </select>
+          </label>
+          <label for="recurringStartDate">开始日期：
+            <input id="recurringStartDate" type="date">
+          </label>
+          <button id="addRecurringButton" class="primary-action">添加定期交易</button>
+        </div>
+        <ul id="recurringList"></ul>
+      </div>
+    </details>
 
-  <h2>🎯 储蓄目标</h2>
-  <label for="goalName">目标名称：</label>
-  <input id="goalName" placeholder="例如 应急基金">
-  <label for="goalTarget">目标金额（美元）：</label>
-  <input id="goalTarget" type="number" min="0.01" step="0.01" placeholder="例如 10000">
-  <label for="goalSaved">已储蓄（美元）：</label>
-  <input id="goalSaved" type="number" min="0" step="0.01" placeholder="例如 2500">
-  <button id="saveGoalButton">保存目标</button>
-  <ul id="goalList"></ul>
+    <details class="foldable">
+      <summary>💾 数据管理</summary>
+      <div class="details-content">
+        <button id="exportButton">下载备份</button>
+        <button id="importButton">恢复备份</button>
+        <input type="file" id="importFile" accept=".json,application/json" hidden>
+        <p id="status" role="status"></p>
+      </div>
+    </details>
 
-  <h2>🔁 定期交易</h2>
-  <label for="recurringName">交易名称：</label>
-  <input id="recurringName" placeholder="例如 房租">
-  <label for="recurringType">交易类型：</label>
-  <select id="recurringType">
-    <option value="expense">支出</option>
-    <option value="income">收入</option>
-  </select>
-  <label for="recurringAmount">金额（美元）：</label>
-  <input id="recurringAmount" type="number" min="0.01" step="0.01">
-  <label for="recurringCategory">类别：</label>
-  <select id="recurringCategory">
-    <option>餐饮</option>
-    <option>住房</option>
-    <option>交通</option>
-    <option>购物</option>
-    <option>娱乐</option>
-    <option>教育</option>
-    <option>工资</option>
-    <option>其他</option>
-  </select>
-  <label for="recurringFrequency">发生频率：</label>
-  <select id="recurringFrequency">
-    <option value="monthly">每月一次</option>
-    <option value="semiannual">每半年一次（一年两次）</option>
-    <option value="annual">每年一次</option>
-  </select>
-  <label for="recurringStartDate">开始日期：</label>
-  <input id="recurringStartDate" type="date">
-  <button id="addRecurringButton">添加定期交易</button>
-  <ul id="recurringList"></ul>
+    <section class="panel summary-panel">
+      <h2>📌 财务总结</h2>
+      <div id="finalSummary" class="summary-content">
+        请选择月份查看本月总结。
+      </div>
+    </section>
 
-  <h2>💾 数据管理</h2>
-  <button id="exportButton">下载备份</button>
-  <button id="importButton">恢复备份</button>
-  <input type="file" id="importFile" accept=".json,application/json" hidden>
-  <p id="status" role="status"></p>
-
-  <section>
-    <h2>🤖 AI 财务分析助手</h2>
-    <p>点击下面的按钮，生成当前月份的财务分析提示词。</p>
-    <button id="aiAnalysisButton" type="button">生成 AI 财务报告</button>
-    <h3>AI 分析提示词</h3>
-    <textarea id="aiReport" rows="15" readonly placeholder="财务报告将在这里显示..."></textarea>
-  </section>
+    <details class="foldable ai-panel">
+      <summary>🤖 AI 财务分析助手</summary>
+      <div class="details-content">
+        <p>点击下面的按钮，生成当前月份的财务分析提示词。</p>
+        <button id="aiAnalysisButton" type="button">生成 AI 财务报告</button>
+        <h3>AI 分析提示词</h3>
+        <textarea id="aiReport" rows="15" readonly placeholder="财务报告将在这里显示..."></textarea>
+      </div>
+    </details>
   </main>
   <script type="module" src="js/app.js"></script>
 </body>

@@ -193,6 +193,15 @@ export function load() {
       alert("读取部分财务数据失败，请检查备份。");
     }
   }
+
+  if (accounts.length === 0 && savings !== null) {
+    accounts = [{
+      name: savings.name,
+      type: "savings",
+      balanceCents: savings.balanceCents,
+      aprBasisPoints: savings.aprBasisPoints
+    }];
+  }
 }
 
 export function exportData() {
