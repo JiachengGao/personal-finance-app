@@ -12,6 +12,22 @@
     <h1>💰 Personal Finance Tracker</h1>
     <div id="toastContainer" class="toast-container" aria-live="polite"></div>
 
+    <section class="backend-status-panel">
+
+    <h2>🔌 后端连接状态</h2>
+
+    <p id="backendStatus" role="status">
+      尚未检测
+    </p>
+
+    <button
+      id="checkBackendButton"
+      type="button">
+      检查后端连接
+    </button>
+
+    </section>
+
     <section class="panel panel-primary">
       <h2>添加财务记录</h2>
       <div class="form-grid">
@@ -202,5 +218,11 @@
     </details>
   </main>
   <script type="module" src="js/app.js"></script>
+
+  <script
+  type="module"
+  src="./js/backend-status.js">
+  </script>
+
 </body>
 </html>

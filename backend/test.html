@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Backend Connection Test</title>
+</head>
+
+<body>
+
+  <h1>🔗 前后端通信测试</h1>
+
+  <button id="testButton">
+    测试服务器连接
+  </button>
+
+  <p id="result">尚未测试</p>
+
+  <script>
+    document.getElementById("testButton")
+      .addEventListener("click", async () => {
+
+        const result = document.getElementById("result");
+        result.textContent = "正在连接...";
+
+        try {
+          const response = await fetch("/api/health");
+
+          if (!response.ok) {
+            throw new Error(
+              `HTTP ${response.status}`
+            );
+          }
+
+          const data = await response.json();
+
+          result.textContent =
+            data.message + " | status: " + data.status;
+
+        } catch (error) {
+          result.textContent =
+            "连接失败：" + error.message;
+        }
+
+      });
+  </script>
+
+</body>
+</html>
