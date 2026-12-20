@@ -6,6 +6,7 @@
   <title>我的财务管家</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
+
 <body>
   <button id="themeToggle" class="theme-toggle" type="button" aria-label="切换主题">🌙</button>
   <main class="app-shell">
@@ -13,7 +14,6 @@
     <div id="toastContainer" class="toast-container" aria-live="polite"></div>
 
     <section class="backend-status-panel">
-
     <h2>🔌 后端连接状态</h2>
 
     <p id="backendStatus" role="status">
@@ -25,8 +25,23 @@
       type="button">
       检查后端连接
     </button>
-
     </section>
+
+  <section>
+  <h2>🧪 后端财务分析测试</h2>
+
+  <p>本功能只使用模拟数据。</p>
+
+  <button id="analyzeDemoButton" type="button">
+    发送模拟财务数据
+  </button>
+
+  <pre id="analyzeDemoResult"
+       style="white-space:pre-wrap;"
+       role="status">
+    尚未开始测试
+  </pre>
+  </section>
 
     <section class="panel panel-primary">
       <h2>添加财务记录</h2>
@@ -222,6 +237,11 @@
   <script
   type="module"
   src="./js/backend-status.js">
+  </script>
+
+  <script
+    type="module"
+    src="./js/finance-api-demo.js">
   </script>
 
 </body>
