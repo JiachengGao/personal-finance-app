@@ -66,11 +66,21 @@ async function loadCloudState() {
 
 async function saveCloudState(state) {
   if (!currentUser) return;
+  const normalizedState = {
+    version: 4,
+    updatedAt: new Date().toISOString(),
+    transactions: state.transactions || [],
+    budgets: state.budgets || {},
+    savings: state.savings || null,
+    accounts: state.accounts || [],
+    goals: state.goals || [],
+    recurring: state.recurring || []
+  };
   const { error } = await getClient()
     .from("app_state")
     .upsert({
       user_id: currentUser.id,
-      state,
+      state: normalizedState,
       updated_at: new Date().toISOString()
     }, { onConflict: "user_id" });
   if (error) throw error;
@@ -109,7 +119,11 @@ export async function syncCloudState(state, options = {}) {
     }
 
     await saveCloudState(state);
-    setStatus("云端同步完成。");
+    setStatus(
+      `云端同步完成：交易 ${state.transactions?.length || 0} 条，` +
+      `账户 ${state.accounts?.length || 0} 个，目标 ${state.goals?.length || 0} 个，` +
+      `定期交易 ${state.recurring?.length || 0} 条。`
+    );
     return true;
   } catch (error) {
     console.error("Cloud sync failed:", error);

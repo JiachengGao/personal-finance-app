@@ -158,6 +158,7 @@ export function save() {
   try {
     const state = {
       version: 4,
+      updatedAt: new Date().toISOString(),
       transactions,
       budgets,
       savings,
@@ -359,6 +360,19 @@ export function load() {
 export function replaceStateFromCloud(state) {
   if (!validState(state)) throw new Error("云端数据格式无效");
   applyState(state);
+  localStorage.setItem(
+    APP_STATE_KEY,
+    JSON.stringify({
+      version: 4,
+      updatedAt: state.updatedAt || new Date().toISOString(),
+      transactions,
+      budgets,
+      savings,
+      accounts,
+      goals,
+      recurring
+    })
+  );
   if (!save()) throw new Error("无法保存云端数据到本设备");
   return true;
 }
