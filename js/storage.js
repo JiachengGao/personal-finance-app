@@ -166,6 +166,9 @@ export function save() {
       recurring
     };
     localStorage.setItem(APP_STATE_KEY, JSON.stringify(state));
+    window.dispatchEvent(new CustomEvent("finance-state-changed", {
+      detail: state
+    }));
     const status = document.getElementById("status");
     if (status) status.textContent =
       "已自动保存，请定期下载备份。";
@@ -232,6 +235,7 @@ function applyState(state) {
 export function getStateSnapshot() {
   return {
     version: 4,
+    updatedAt: new Date().toISOString(),
     transactions,
     budgets,
     savings,
@@ -282,6 +286,7 @@ export function load() {
       quarantine(APP_STATE_KEY, stateRaw, error);
       return;
     }
+
   }
 
   try {
@@ -349,6 +354,13 @@ export function load() {
   }
 
   save();
+}
+
+export function replaceStateFromCloud(state) {
+  if (!validState(state)) throw new Error("云端数据格式无效");
+  applyState(state);
+  if (!save()) throw new Error("无法保存云端数据到本设备");
+  return true;
 }
 
 export function exportData() {

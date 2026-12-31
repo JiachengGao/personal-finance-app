@@ -12,6 +12,7 @@
   <link rel="icon" href="./icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
   <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 </head>
 
 <body>
@@ -192,6 +193,11 @@
     <details class="foldable">
       <summary>💾 数据管理</summary>
       <div class="details-content">
+        <h3>☁️ 云端同步</h3>
+        <p id="cloudStatus" role="status">未登录云端。</p>
+        <button id="cloudLoginButton">使用 GitHub 登录</button>
+        <button id="cloudSyncButton" hidden>立即同步</button>
+        <button id="cloudLogoutButton" hidden>退出登录</button>
         <button id="exportButton">下载备份</button>
         <button id="importButton">恢复备份</button>
         <input type="file" id="importFile" accept=".json,application/json" hidden>

@@ -6,7 +6,9 @@ import {
   undoLastRestore,
   APP_STATE_KEY,
   RESTORE_SNAPSHOT_KEY,
-  blockStorageWrites
+  blockStorageWrites,
+  replaceStateFromCloud,
+  getStateSnapshot
 } from "./storage.js";
 import { addTransaction, renderTransactions } from "./transactions.js";
 import { saveBudget } from "./budget.js";
@@ -24,6 +26,10 @@ import {
   addRecurring,
   applyRecurringTransactions
 } from "./ui.js";
+import {
+  initializeSupabaseSync,
+  syncCloudState
+} from "./supabase-sync.js";
 
 function today() {
   const date = new Date();
@@ -118,6 +124,23 @@ document.getElementById("undoRestoreButton")
   .addEventListener("click", () =>
     undoLastRestore(refresh)
   );
+
+window.addEventListener("finance-request-cloud-sync", () => {
+  syncCloudState(getStateSnapshot());
+});
+
+window.addEventListener("finance-state-changed", event => {
+  syncCloudState(event.detail, { pull: false }).catch(() => {});
+});
+
+window.addEventListener("finance-cloud-state", event => {
+  try {
+    replaceStateFromCloud(event.detail);
+    refresh();
+  } catch (error) {
+    alert(`加载云端数据失败：${error.message}`);
+  }
+});
 document.getElementById("importBankButton")
   .addEventListener("click", () =>
     document.getElementById("bankImportFile").click()
@@ -150,6 +173,11 @@ document.getElementById("newAccountType")
 
 initTheme();
 load();
+initializeSupabaseSync();
+syncCloudState(getStateSnapshot(), { pull: true }).catch(() => {});
+window.addEventListener("online", () => {
+  syncCloudState(getStateSnapshot()).catch(() => {});
+});
 document.getElementById("undoRestoreButton").hidden =
   !localStorage.getItem(RESTORE_SNAPSHOT_KEY);
 applyRecurringTransactions(document.getElementById("month").value);

@@ -9,6 +9,7 @@ const APP_SHELL = [
   "./js/budget.js",
   "./js/savings.js",
   "./js/storage.js",
+  "./js/supabase-sync.js",
   "./js/toast.js",
   "./js/transactions.js",
   "./js/ui.js",
@@ -46,7 +47,9 @@ self.addEventListener("fetch", event => {
   event.respondWith(
     fetch(event.request)
       .then(response => {
-        if (response.ok && response.type === "basic") {
+        if (response.ok &&
+            (response.type === "basic" ||
+             event.request.url.includes("cdn.jsdelivr.net"))) {
           const copy = response.clone();
           caches.open(CACHE_NAME).then(cache => {
             cache.put(event.request, copy);
