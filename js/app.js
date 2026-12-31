@@ -58,6 +58,8 @@ document.getElementById("budgetButton")
   .addEventListener("click", () => saveBudget(refresh));
 document.getElementById("month")
   .addEventListener("change", refresh);
+document.getElementById("summaryType")
+  .addEventListener("change", updateFinalSummary);
 document.getElementById("exportButton")
   .addEventListener("click", exportData);
 document.getElementById("importButton")
