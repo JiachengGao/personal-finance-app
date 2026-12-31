@@ -4,6 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>我的财务管家</title>
+  <meta name="theme-color" content="#16a34a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="财务管家">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
   <link rel="stylesheet" href="css/style.css">
 </head>
 
@@ -12,36 +19,6 @@
   <main class="app-shell">
     <h1>💰 Personal Finance Tracker</h1>
     <div id="toastContainer" class="toast-container" aria-live="polite"></div>
-
-    <section class="backend-status-panel">
-    <h2>🔌 后端连接状态</h2>
-
-    <p id="backendStatus" role="status">
-      尚未检测
-    </p>
-
-    <button
-      id="checkBackendButton"
-      type="button">
-      检查后端连接
-    </button>
-    </section>
-
-  <section>
-  <h2>🧪 后端财务分析测试</h2>
-
-  <p>本功能分析当前选择月份的财务数据。</p>
-
-  <button id="analyzeDemoButton" type="button">
-    发送财务数据到后端
-  </button>
-
-  <pre id="analyzeDemoResult"
-       style="white-space:pre-wrap;"
-       role="status">
-    尚未开始测试
-  </pre>
-  </section>
 
     <section class="panel panel-primary">
       <h2>添加财务记录</h2>
@@ -211,6 +188,8 @@
         <button id="exportButton">下载备份</button>
         <button id="importButton">恢复备份</button>
         <input type="file" id="importFile" accept=".json,application/json" hidden>
+        <button id="importBankButton">导入银行 CSV</button>
+        <input type="file" id="bankImportFile" accept=".csv,text/csv" hidden>
         <p id="status" role="status"></p>
       </div>
     </details>
@@ -233,16 +212,6 @@
     </details>
   </main>
   <script type="module" src="js/app.js"></script>
-
-  <script
-  type="module"
-  src="./js/backend-status.js">
-  </script>
-
-  <script
-    type="module"
-    src="./js/finance-api-demo.js">
-  </script>
 
 </body>
 </html>

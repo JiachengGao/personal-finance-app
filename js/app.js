@@ -1,4 +1,9 @@
-import { load, exportData, importData } from "./storage.js";
+import {
+  load,
+  exportData,
+  importData,
+  importBankCsv
+} from "./storage.js";
 import { addTransaction, renderTransactions } from "./transactions.js";
 import { saveBudget } from "./budget.js";
 import { updateMonthlyAnalysis, generateAIReport } from "./analysis.js";
@@ -39,6 +44,14 @@ document.getElementById("date").value = today();
 document.getElementById("month").value = today().slice(0, 7);
 document.getElementById("recurringStartDate").value = today();
 
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(error => {
+      console.error("Service worker registration failed:", error);
+    });
+  });
+}
+
 document.getElementById("addButton")
   .addEventListener("click", () => addTransaction(refresh));
 document.getElementById("budgetButton")
@@ -55,6 +68,16 @@ document.getElementById("importFile")
   .addEventListener("change", event => {
     const file = event.target.files[0];
     if (file) importData(file, refresh);
+    event.target.value = "";
+  });
+document.getElementById("importBankButton")
+  .addEventListener("click", () =>
+    document.getElementById("bankImportFile").click()
+  );
+document.getElementById("bankImportFile")
+  .addEventListener("change", event => {
+    const file = event.target.files[0];
+    if (file) importBankCsv(file, refresh);
     event.target.value = "";
   });
 document.getElementById("aiAnalysisButton")

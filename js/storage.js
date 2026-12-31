@@ -309,3 +309,189 @@ export function importData(file, onImported) {
   reader.onerror = () => alert("文件读取失败");
   reader.readAsText(file);
 }
+
+function parseCsv(text) {
+  const rows = [];
+  let row = [];
+  let field = "";
+  let quoted = false;
+
+  for (let i = 0; i < text.length; i += 1) {
+    const char = text[i];
+    const next = text[i + 1];
+
+    if (char === "\"") {
+      if (quoted && next === "\"") {
+        field += "\"";
+        i += 1;
+      } else {
+        quoted = !quoted;
+      }
+    } else if (char === "," && !quoted) {
+      row.push(field);
+      field = "";
+    } else if ((char === "\n" || char === "\r") && !quoted) {
+      if (char === "\r" && next === "\n") i += 1;
+      row.push(field);
+      if (row.some(value => value.trim() !== "")) rows.push(row);
+      row = [];
+      field = "";
+    } else {
+      field += char;
+    }
+  }
+
+  if (quoted) throw new Error("CSV 引号未闭合");
+  row.push(field);
+  if (row.some(value => value.trim() !== "")) rows.push(row);
+  return rows;
+}
+
+function parseBankDate(value) {
+  const trimmed = value.trim();
+  const parts = trimmed.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (parts) {
+    const [, month, day, year] = parts;
+    return [
+      year,
+      month.padStart(2, "0"),
+      day.padStart(2, "0")
+    ].join("-");
+  }
+  return /^\d{4}-\d{2}-\d{2}$/.test(trimmed) ? trimmed : "";
+}
+
+function parseBankAmount(value) {
+  const trimmed = value.trim();
+  const negative = /^\(.*\)$/.test(trimmed);
+  const number = Number(
+    trimmed.replace(/[,$()]/g, "").replace(/^\+/, "")
+  );
+  return Number.isFinite(number)
+    ? Math.round((negative ? -Math.abs(number) : number) * 100)
+    : null;
+}
+
+export function importBankCsv(file, onImported) {
+  if (file.size > 10000000) {
+    alert("银行 CSV 文件过大");
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const rows = parseCsv(String(reader.result));
+      if (rows.length < 2) throw new Error("CSV 文件为空");
+
+      const headers = rows[0].map(value => value.trim());
+      const index = name => headers.findIndex(
+        header => header.toLowerCase() === name.toLowerCase()
+      );
+      const descriptionIndex = index("Description");
+      const categoryIndex = index("Category");
+      const amountIndex = index("Amount");
+      const detailsIndex = index("Details");
+      const typeIndex = index("Type");
+      const dateIndex = index("Transaction Date") >= 0
+        ? index("Transaction Date")
+        : index("Posting Date");
+
+      if (
+        dateIndex < 0 ||
+        descriptionIndex < 0 ||
+        amountIndex < 0
+      ) {
+        throw new Error(
+          "无法识别 Chase CSV 格式，请确认包含日期、Description 和 Amount 列"
+        );
+      }
+
+      const imported = [];
+      for (const values of rows.slice(1)) {
+        const rawDate = values[dateIndex] || "";
+        const date = parseBankDate(rawDate);
+        const cents = parseBankAmount(values[amountIndex] || "");
+        const item = (values[descriptionIndex] || "").trim();
+
+        if (!validDate(date) || cents === null || !item) continue;
+
+        const details = detailsIndex >= 0
+          ? (values[detailsIndex] || "").trim().toUpperCase()
+          : "";
+        const rawType = typeIndex >= 0
+          ? (values[typeIndex] || "").trim().toUpperCase()
+          : "";
+
+        if (detailsIndex < 0 && rawType === "PAYMENT") {
+          continue;
+        }
+
+        let type;
+
+        if (details === "DEBIT" || rawType === "SALE") {
+          type = "expense";
+        } else if (details === "CREDIT" || rawType === "RETURN") {
+          type = cents < 0 ? "expense" : "income";
+        } else {
+          type = cents < 0 ? "income" : "expense";
+        }
+
+        if (rawType === "RETURN" && cents > 0) type = "income";
+
+        const category = categoryIndex >= 0
+          ? (values[categoryIndex] || "").trim() || "其他"
+          : "银行导入";
+
+        imported.push({
+          date,
+          type,
+          item,
+          category,
+          cents: Math.abs(cents)
+        });
+      }
+
+      if (imported.length === 0) {
+        throw new Error("未找到可导入的有效交易");
+      }
+
+      const existingKeys = new Set(transactions.map(transaction =>
+        `${transaction.date}|${transaction.type}|${transaction.item}|${transaction.cents}`
+      ));
+      const newTransactions = imported.filter(transaction => {
+        const key =
+          `${transaction.date}|${transaction.type}|${transaction.item}|${transaction.cents}`;
+        if (existingKeys.has(key)) return false;
+        existingKeys.add(key);
+        return true;
+      });
+
+      if (newTransactions.length === 0) {
+        alert("没有新交易；所有交易均已存在。");
+        return;
+      }
+
+      if (!confirm(
+        `找到 ${imported.length} 条交易，其中 ${newTransactions.length} 条为新交易。是否追加导入？`
+      )) return;
+
+      transactions.push(...newTransactions);
+      if (!save()) {
+        transactions.splice(
+          transactions.length - newTransactions.length,
+          newTransactions.length
+        );
+        alert("导入失败，未能保存到浏览器。");
+        return;
+      }
+
+      onImported();
+      alert(`已导入 ${newTransactions.length} 条交易。`);
+    } catch (error) {
+      alert(`银行 CSV 导入失败：${error.message}`);
+    }
+  };
+  reader.onerror = () => alert("银行 CSV 文件读取失败");
+  reader.readAsText(file);
+}
