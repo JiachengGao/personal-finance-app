@@ -210,12 +210,28 @@ body.dark .metric {
 }
 
 button {
-  padding: 12px 20px;
+  min-height: 44px;
+  padding: 10px 16px;
   background: #2563eb;
   color: white;
   border: none;
   border-radius: 8px;
   cursor: pointer;
+  line-height: 1.2;
+  touch-action: manipulation;
+}
+
+@media (max-width: 640px) {
+  button {
+    min-height: 40px;
+    padding: 9px 12px;
+    font-size: 0.95rem;
+  }
+
+  .details-content > button,
+  .details-content > .form-grid > button {
+    min-height: 40px;
+  }
 }
 
 button:hover {
