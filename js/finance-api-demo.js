@@ -1,3 +1,5 @@
+import { calculateMonthlyData } from "./analysis.js";
+
 const button =
   document.getElementById("analyzeDemoButton");
 
@@ -7,11 +9,17 @@ const output =
 button.addEventListener("click", async () => {
 
   button.disabled = true;
-  output.textContent = "正在分析模拟数据...";
+  output.textContent = "正在分析当前月份的财务数据...";
+
+  const selectedMonth =
+    document.getElementById("month").value;
+
+  const monthlyData =
+    calculateMonthlyData(selectedMonth);
 
   const demoData = {
-    incomeCents: 500000,
-    expenseCents: 320000
+    incomeCents: monthlyData.incomeCents,
+    expenseCents: monthlyData.expenseCents
   };
 
   try {
