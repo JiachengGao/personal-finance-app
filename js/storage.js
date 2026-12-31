@@ -4,6 +4,8 @@ export const SAVINGS_KEY = "personalFinance_savings_v1";
 export const ACCOUNTS_KEY = "personalFinance_accounts_v1";
 export const GOALS_KEY = "personalFinance_goals_v1";
 export const RECURRING_KEY = "personalFinance_recurring_v1";
+export const APP_STATE_KEY = "personalFinance_state_v1";
+export const RECOVERY_KEY = "personalFinance_recovery_v1";
 
 let transactions = [];
 let budgets = {};
@@ -11,6 +13,7 @@ let savings = null;
 let accounts = [];
 let goals = [];
 let recurring = [];
+let storageBlocked = false;
 
 export function getTransactions() {
   return transactions;
@@ -88,6 +91,33 @@ export function validSavings(value) {
       value.aprBasisPoints <= 100000);
 }
 
+export function validAccount(value) {
+  return value && typeof value === "object" &&
+    !Array.isArray(value) &&
+    typeof value.name === "string" &&
+    value.name.trim().length > 0 &&
+    ["checking", "savings", "credit"].includes(value.type) &&
+    Number.isSafeInteger(value.balanceCents) &&
+    value.balanceCents >= 0 &&
+    value.balanceCents <= 100000000000 &&
+    Number.isSafeInteger(value.aprBasisPoints) &&
+    value.aprBasisPoints >= 0 &&
+    value.aprBasisPoints <= 100000;
+}
+
+export function validGoal(value) {
+  return value && typeof value === "object" &&
+    !Array.isArray(value) &&
+    typeof value.name === "string" &&
+    value.name.trim().length > 0 &&
+    Number.isSafeInteger(value.targetCents) &&
+    value.targetCents > 0 &&
+    value.targetCents <= 100000000000 &&
+    Number.isSafeInteger(value.savedCents) &&
+    value.savedCents >= 0 &&
+    value.savedCents <= 100000000000;
+}
+
 export function validRecurring(value) {
   return value && typeof value === "object" &&
     !Array.isArray(value) &&
@@ -115,72 +145,135 @@ export function validRecurring(value) {
 }
 
 export function save() {
+  if (storageBlocked) {
+    const status = document.getElementById("status");
+    if (status) {
+      status.textContent = "存储数据需要恢复，已暂停自动覆盖。";
+    }
+    return false;
+  }
+
   try {
-    localStorage.setItem(TRANSACTIONS_KEY, JSON.stringify(transactions));
-    localStorage.setItem(BUDGETS_KEY, JSON.stringify(budgets));
-    localStorage.setItem(SAVINGS_KEY, JSON.stringify(savings));
-    localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts));
-    localStorage.setItem(GOALS_KEY, JSON.stringify(goals));
-    localStorage.setItem(RECURRING_KEY, JSON.stringify(recurring));
-    document.getElementById("status").textContent =
-      "已尝试自动保存，请定期下载备份。";
+    const state = {
+      version: 4,
+      transactions,
+      budgets,
+      savings,
+      accounts,
+      goals,
+      recurring
+    };
+    localStorage.setItem(APP_STATE_KEY, JSON.stringify(state));
+    const status = document.getElementById("status");
+    if (status) status.textContent =
+      "已自动保存，请定期下载备份。";
     return true;
   } catch (error) {
-    document.getElementById("status").textContent =
+    const status = document.getElementById("status");
+    if (status) status.textContent =
       "自动保存失败，请立即下载备份！";
     return false;
   }
 }
 
+function validState(value) {
+  return value && typeof value === "object" &&
+    !Array.isArray(value) &&
+    Array.isArray(value.transactions) &&
+    value.transactions.every(validTransaction) &&
+    validBudgets(value.budgets) &&
+    validSavings(value.savings) &&
+    Array.isArray(value.accounts) &&
+    value.accounts.every(validAccount) &&
+    Array.isArray(value.goals) &&
+    value.goals.every(validGoal) &&
+    Array.isArray(value.recurring) &&
+    value.recurring.every(validRecurring);
+}
+
+function quarantine(key, raw, error) {
+  storageBlocked = true;
+  try {
+    const existing = JSON.parse(
+      localStorage.getItem(RECOVERY_KEY) || "[]"
+    );
+    existing.push({
+      key,
+      raw,
+      error: error.message,
+      quarantinedAt: new Date().toISOString()
+    });
+    localStorage.setItem(RECOVERY_KEY, JSON.stringify(existing));
+  } catch {
+    // Keep storage blocked even if recovery storage is unavailable.
+  }
+  alert("存储数据格式异常，已暂停覆盖以避免数据丢失，请恢复有效备份。");
+}
+
+function applyState(state) {
+  transactions = state.transactions;
+  budgets = state.budgets;
+  savings = state.savings;
+  accounts = state.accounts;
+  goals = state.goals;
+  recurring = state.recurring;
+}
+
 export function load() {
+  storageBlocked = false;
+  const stateRaw = localStorage.getItem(APP_STATE_KEY);
+  if (stateRaw !== null) {
+    try {
+      const state = JSON.parse(stateRaw);
+      if (!validState(state)) throw new Error("应用数据格式错误");
+      applyState(state);
+      return;
+    } catch (error) {
+      quarantine(APP_STATE_KEY, stateRaw, error);
+      return;
+    }
+  }
+
   try {
     const raw = localStorage.getItem(TRANSACTIONS_KEY);
-    if (raw !== null) {
-      const data = JSON.parse(raw);
-      if (!Array.isArray(data) || !data.every(validTransaction)) {
-        throw new Error("交易数据格式错误");
-      }
-      transactions = data;
+    if (raw !== null) transactions = JSON.parse(raw);
+    if (!Array.isArray(transactions) ||
+        !transactions.every(validTransaction)) {
+      throw new Error("交易数据格式错误");
     }
   } catch (error) {
-    alert("读取交易记录失败，请使用备份恢复。");
+    quarantine(TRANSACTIONS_KEY,
+      localStorage.getItem(TRANSACTIONS_KEY), error);
+    return;
   }
 
   try {
     const raw = localStorage.getItem(BUDGETS_KEY);
-    if (raw !== null) {
-      const data = JSON.parse(raw);
-      if (!validBudgets(data)) {
-        throw new Error("预算格式错误");
-      }
-      budgets = data;
-    }
+    if (raw !== null) budgets = JSON.parse(raw);
+    if (!validBudgets(budgets)) throw new Error("预算格式错误");
   } catch (error) {
-    alert("读取预算失败，请检查备份。");
+    quarantine(BUDGETS_KEY,
+      localStorage.getItem(BUDGETS_KEY), error);
+    return;
   }
 
   try {
     const raw = localStorage.getItem(SAVINGS_KEY);
-    if (raw !== null) {
-      const data = JSON.parse(raw);
-      if (!validSavings(data)) {
-        throw new Error("储蓄账户格式错误");
-      }
-      savings = data;
-    }
+    if (raw !== null) savings = JSON.parse(raw);
+    if (!validSavings(savings)) throw new Error("储蓄账户格式错误");
   } catch (error) {
-    alert("读取储蓄账户失败，请检查备份。");
+    quarantine(SAVINGS_KEY,
+      localStorage.getItem(SAVINGS_KEY), error);
+    return;
   }
 
   for (const [key, validate, setter] of [
-    [ACCOUNTS_KEY, Array.isArray, setAccounts],
-    [GOALS_KEY, Array.isArray, setGoals],
-    [
-      RECURRING_KEY,
-      data => Array.isArray(data) &&
-        data.every(validRecurring),
-      setRecurring
-    ]
+    [ACCOUNTS_KEY, value =>
+      Array.isArray(value) && value.every(validAccount), setAccounts],
+    [GOALS_KEY, value =>
+      Array.isArray(value) && value.every(validGoal), setGoals],
+    [RECURRING_KEY, value =>
+      Array.isArray(value) && value.every(validRecurring), setRecurring]
   ]) {
     try {
       const raw = localStorage.getItem(key);
@@ -190,7 +283,8 @@ export function load() {
         setter(data);
       }
     } catch (error) {
-      alert("读取部分财务数据失败，请检查备份。");
+      quarantine(key, localStorage.getItem(key), error);
+      return;
     }
   }
 
@@ -201,12 +295,15 @@ export function load() {
       balanceCents: savings.balanceCents,
       aprBasisPoints: savings.aprBasisPoints
     }];
+    savings = null;
   }
+
+  save();
 }
 
 export function exportData() {
   const data = {
-    version: 3,
+    version: 4,
     transactions,
     budgets,
     savings,
@@ -221,7 +318,7 @@ export function exportData() {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = "finance-backup-v2.json";
+  link.download = "finance-backup-v4.json";
   document.body.appendChild(link);
   link.click();
   link.remove();
@@ -265,7 +362,9 @@ export function importData(file, onImported) {
         !validBudgets(data.budgets) ||
         !validSavings(data.savings) ||
         !Array.isArray(data.accounts) ||
+        !data.accounts.every(validAccount) ||
         !Array.isArray(data.goals) ||
+        !data.goals.every(validGoal) ||
         !Array.isArray(data.recurring) ||
         !data.recurring.every(validRecurring)
       ) {

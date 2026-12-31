@@ -4,7 +4,9 @@ import {
   validTransaction,
   validBudgets,
   validSavings,
-  validRecurring
+  validRecurring,
+  validAccount,
+  validGoal
 } from "./storage.js";
 import { money } from "./transactions.js";
 import { calculateMonthlyData } from "./analysis.js";
@@ -20,6 +22,18 @@ function test(name, condition) {
 test("validDate accepts a real leap-day", validDate("2024-02-29"));
 test("validDate rejects an impossible date", !validDate("2023-02-29"));
 test("money formats integer cents", money(12345) === "123.45");
+
+test("validAccount rejects malformed account objects", !validAccount({
+  name: "Checking",
+  type: "checking",
+  balanceCents: "100"
+}));
+
+test("validGoal rejects malformed goal objects", !validGoal({
+  name: "Trip",
+  targetCents: 10000,
+  savedCents: null
+}));
 
 test("validTransaction accepts an expense", validTransaction({
   date: "2026-12-17",
