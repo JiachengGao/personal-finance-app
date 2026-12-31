@@ -2,7 +2,11 @@ import {
   load,
   exportData,
   importData,
-  importBankCsv
+  importBankCsv,
+  undoLastRestore,
+  APP_STATE_KEY,
+  RESTORE_SNAPSHOT_KEY,
+  blockStorageWrites
 } from "./storage.js";
 import { addTransaction, renderTransactions } from "./transactions.js";
 import { saveBudget } from "./budget.js";
@@ -44,11 +48,49 @@ document.getElementById("recurringStartDate").value = today();
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js").catch(error => {
-      console.error("Service worker registration failed:", error);
-    });
+    navigator.serviceWorker.register("./sw.js")
+      .then(registration => {
+        const offerUpdate = () => {
+          if (!registration.waiting) return;
+          if (confirm("发现新版本，是否立即更新？")) {
+            registration.waiting.postMessage({ type: "SKIP_WAITING" });
+          }
+        };
+
+        registration.addEventListener("updatefound", () => {
+          const worker = registration.installing;
+          if (!worker) return;
+          worker.addEventListener("statechange", () => {
+            if (worker.state === "installed") offerUpdate();
+          });
+        });
+        offerUpdate();
+      })
+      .catch(error => {
+        console.error("Service worker registration failed:", error);
+      });
+  });
+
+  let hasReloadedForUpdate = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (hasReloadedForUpdate) return;
+    hasReloadedForUpdate = true;
+    window.location.reload();
   });
 }
+
+let externalStorageChange = false;
+window.addEventListener("storage", event => {
+  if (event.key !== APP_STATE_KEY || externalStorageChange) return;
+  externalStorageChange = true;
+  blockStorageWrites();
+  if (confirm("另一个页面已更新财务数据。是否重新加载以使用最新数据？")) {
+    window.location.reload();
+  } else {
+    document.getElementById("status").textContent =
+      "检测到其他页面的数据更新；当前页面未同步，请重新加载后再保存。";
+  }
+});
 
 document.getElementById("addButton")
   .addEventListener("click", () => addTransaction(refresh));
@@ -57,7 +99,11 @@ document.getElementById("budgetButton")
 document.getElementById("month")
   .addEventListener("change", refresh);
 document.getElementById("exportButton")
-  .addEventListener("click", exportData);
+  .addEventListener("click", () => {
+    if (confirm("备份是明文文件，包含全部财务数据。是否下载？")) {
+      exportData();
+    }
+  });
 document.getElementById("importButton")
   .addEventListener("click", () =>
     document.getElementById("importFile").click()
@@ -68,6 +114,10 @@ document.getElementById("importFile")
     if (file) importData(file, refresh);
     event.target.value = "";
   });
+document.getElementById("undoRestoreButton")
+  .addEventListener("click", () =>
+    undoLastRestore(refresh)
+  );
 document.getElementById("importBankButton")
   .addEventListener("click", () =>
     document.getElementById("bankImportFile").click()
@@ -100,6 +150,8 @@ document.getElementById("newAccountType")
 
 initTheme();
 load();
+document.getElementById("undoRestoreButton").hidden =
+  !localStorage.getItem(RESTORE_SNAPSHOT_KEY);
 applyRecurringTransactions(document.getElementById("month").value);
 renderAccounts();
 renderGoals();

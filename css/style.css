@@ -254,6 +254,57 @@ li {
   gap: 12px;
 }
 
+.filter-grid label {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+}
+
+.filter-grid input,
+.filter-grid select {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+#transactionList li,
+#categoryList li,
+#accountList li,
+#goalList li,
+#recurringList li {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.chart-card {
+  overflow: hidden;
+}
+
+#expenseChart {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.chart-text {
+  margin: 8px 0 0;
+  font-size: 0.9rem;
+  color: #4b5563;
+}
+
+@media (max-width: 640px) {
+  body {
+    padding: 12px;
+  }
+
+  .app-shell {
+    padding: 16px;
+  }
+
+  .filter-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .chart-card {
   padding: 12px;
   background: white;

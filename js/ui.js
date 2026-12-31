@@ -85,8 +85,11 @@ export function filterTransactions() {
 export function drawExpenseChart() {
   const canvas = document.getElementById("expenseChart");
   const context = canvas.getContext("2d");
-  const width = canvas.width;
-  const height = canvas.height;
+  const containerWidth = canvas.parentElement.clientWidth - 24;
+  const width = Math.max(280, containerWidth);
+  const height = 220;
+  canvas.width = width;
+  canvas.height = height;
   context.clearRect(0, 0, width, height);
 
   const monthValue = document.getElementById("month").value;
@@ -121,6 +124,11 @@ export function drawExpenseChart() {
       document.body.classList.contains("dark") ? "#e5e7eb" : "#243447";
     context.fillText(labels[index], x + barWidth / 2, height - 8);
   });
+
+  const chartText = document.getElementById("expenseChartText");
+  chartText.textContent = labels.map((label, index) =>
+    `${label}: $${(values[index] / 100).toFixed(2)}`
+  ).join(" | ");
 }
 
 export function renderBudgetAlert(expenseCents) {
@@ -167,6 +175,7 @@ export function renderAccounts() {
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = "删除";
+    button.setAttribute("aria-label", `删除账户 ${account.name}`);
     button.addEventListener("click", () => {
       const removed = getAccounts().splice(index, 1)[0];
       save();
@@ -234,6 +243,7 @@ export function renderGoals() {
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = "删除";
+    button.setAttribute("aria-label", `删除储蓄目标 ${goal.name}`);
     button.addEventListener("click", () => {
       const removed = getGoals().splice(index, 1)[0];
       save();

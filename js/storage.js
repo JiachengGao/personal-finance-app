@@ -6,6 +6,7 @@ export const GOALS_KEY = "personalFinance_goals_v1";
 export const RECURRING_KEY = "personalFinance_recurring_v1";
 export const APP_STATE_KEY = "personalFinance_state_v1";
 export const RECOVERY_KEY = "personalFinance_recovery_v1";
+export const RESTORE_SNAPSHOT_KEY = "personalFinance_restore_snapshot_v1";
 
 let transactions = [];
 let budgets = {};
@@ -150,6 +151,7 @@ export function save() {
     if (status) {
       status.textContent = "存储数据需要恢复，已暂停自动覆盖。";
     }
+
     return false;
   }
 
@@ -174,6 +176,14 @@ export function save() {
       "自动保存失败，请立即下载备份！";
     return false;
   }
+}
+
+export function blockStorageWrites() {
+  storageBlocked = true;
+}
+
+export function allowStorageWrites() {
+  storageBlocked = false;
 }
 
 function validState(value) {
@@ -217,6 +227,46 @@ function applyState(state) {
   accounts = state.accounts;
   goals = state.goals;
   recurring = state.recurring;
+}
+
+export function getStateSnapshot() {
+  return {
+    version: 4,
+    transactions,
+    budgets,
+    savings,
+    accounts,
+    goals,
+    recurring
+  };
+}
+
+function restoreStateSnapshot(state) {
+  if (!validState(state)) throw new Error("恢复快照格式无效");
+  applyState(state);
+}
+
+export function undoLastRestore(onRestored) {
+  try {
+    const raw = localStorage.getItem(RESTORE_SNAPSHOT_KEY);
+    if (!raw) {
+      alert("没有可撤销的恢复快照");
+      return false;
+    }
+    restoreStateSnapshot(JSON.parse(raw));
+    allowStorageWrites();
+    if (!save()) {
+      alert("撤销恢复失败，请立即下载备份");
+      return false;
+    }
+    localStorage.removeItem(RESTORE_SNAPSHOT_KEY);
+    onRestored();
+    alert("已撤销最近一次恢复");
+    return true;
+  } catch (error) {
+    alert(`撤销恢复失败：${error.message}`);
+    return false;
+  }
 }
 
 export function load() {
@@ -371,7 +421,13 @@ export function importData(file, onImported) {
         throw new Error("无效备份格式");
       }
 
-      if (!confirm("恢复备份会替换当前所有交易和预算，确定吗？")) {
+      const summary =
+        `交易 ${data.transactions.length} 条，预算 ${Object.keys(data.budgets).length} 个，` +
+        `账户 ${data.accounts.length} 个，目标 ${data.goals.length} 个，` +
+        `定期交易 ${data.recurring.length} 条`;
+      if (!confirm(
+        `备份预览：${summary}\n\n恢复会替换当前全部数据，并保留一次撤销快照。是否继续？`
+      )) {
         return;
       }
 
@@ -381,14 +437,20 @@ export function importData(file, onImported) {
       const previousAccounts = accounts;
       const previousGoals = goals;
       const previousRecurring = recurring;
+      localStorage.setItem(
+        RESTORE_SNAPSHOT_KEY,
+        JSON.stringify(getStateSnapshot())
+      );
       transactions = data.transactions;
       budgets = data.budgets;
       savings = data.savings;
       accounts = data.accounts;
       goals = data.goals;
       recurring = data.recurring;
+      allowStorageWrites();
 
       if (!save()) {
+        localStorage.removeItem(RESTORE_SNAPSHOT_KEY);
         transactions = previousTransactions;
         budgets = previousBudgets;
         savings = previousSavings;
@@ -400,6 +462,8 @@ export function importData(file, onImported) {
       }
 
       onImported();
+      const undoButton = document.getElementById("undoRestoreButton");
+      if (undoButton) undoButton.hidden = false;
       alert("恢复成功！");
     } catch (error) {
       alert("恢复失败：" + error.message);
@@ -554,16 +618,27 @@ export function importBankCsv(file, onImported) {
   reader.onload = () => {
     try {
       const imported = parseChaseCsv(String(reader.result));
-
       const existingKeys = new Set(transactions.map(transaction =>
         `${transaction.date}|${transaction.type}|${transaction.item}|${transaction.cents}`
       ));
-      const newTransactions = imported.filter(transaction => {
+      const seenInFile = new Set();
+      let exactMatches = 0;
+      let duplicatesInFile = 0;
+      const newTransactions = [];
+
+      imported.forEach(transaction => {
         const key =
           `${transaction.date}|${transaction.type}|${transaction.item}|${transaction.cents}`;
-        if (existingKeys.has(key)) return false;
-        existingKeys.add(key);
-        return true;
+        if (existingKeys.has(key)) {
+          exactMatches += 1;
+          return;
+        }
+        if (seenInFile.has(key)) {
+          duplicatesInFile += 1;
+          return;
+        }
+        seenInFile.add(key);
+        newTransactions.push(transaction);
       });
 
       if (newTransactions.length === 0) {
@@ -572,7 +647,8 @@ export function importBankCsv(file, onImported) {
       }
 
       if (!confirm(
-        `找到 ${imported.length} 条交易，其中 ${newTransactions.length} 条为新交易。是否追加导入？`
+        `CSV 预览：共 ${imported.length} 条，匹配已有记录 ${exactMatches} 条，` +
+        `文件内重复 ${duplicatesInFile} 条，新交易 ${newTransactions.length} 条。\n\n是否追加新交易？`
       )) return;
 
       transactions.push(...newTransactions);

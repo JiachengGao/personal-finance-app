@@ -71,12 +71,18 @@
       <summary>📋 交易记录与分类支出</summary>
       <div class="details-content">
         <div class="filter-grid">
-          <input id="transactionSearch" type="search" placeholder="搜索项目或类别">
-          <select id="transactionTypeFilter">
+          <label for="transactionSearch">
+            搜索交易
+            <input id="transactionSearch" type="search" placeholder="搜索项目或类别">
+          </label>
+          <label for="transactionTypeFilter">
+            交易类型
+            <select id="transactionTypeFilter">
             <option value="all">全部类型</option>
             <option value="income">收入</option>
             <option value="expense">支出</option>
-          </select>
+            </select>
+          </label>
         </div>
         <ul id="transactionList"></ul>
         <h3>分类支出</h3>
@@ -93,7 +99,8 @@
         <p>预算余额：<strong id="remaining">尚未设置</strong></p>
         <h3>📈 月度支出趋势</h3>
         <div class="chart-card">
-          <canvas id="expenseChart" width="520" height="220" aria-label="月度支出柱状图"></canvas>
+          <canvas id="expenseChart" width="520" height="220" role="img" aria-label="月度支出柱状图"></canvas>
+          <p id="expenseChartText" class="chart-text"></p>
         </div>
       </div>
     </details>
@@ -190,6 +197,7 @@
         <input type="file" id="importFile" accept=".json,application/json" hidden>
         <button id="importBankButton">导入银行 CSV</button>
         <input type="file" id="bankImportFile" accept=".csv,text/csv" hidden>
+        <button id="undoRestoreButton" hidden>撤销最近恢复</button>
         <p id="status" role="status"></p>
       </div>
     </details>
@@ -197,7 +205,7 @@
     <details class="foldable ai-panel">
       <summary>🤖 AI 财务分析助手</summary>
       <div class="details-content">
-        <p>点击下面的按钮，生成当前月份的财务分析提示词。</p>
+        <p>提示词包含本月收入、支出、结余和分类数据。复制到外部 AI 服务前请确认可以分享这些信息。</p>
         <button id="aiAnalysisButton" type="button">生成 AI 财务报告</button>
         <h3>AI 分析提示词</h3>
         <textarea id="aiReport" rows="15" readonly placeholder="财务报告将在这里显示..."></textarea>

@@ -50,8 +50,10 @@ export function editTransaction(index, onChanged) {
   const dateInput = document.createElement("input");
   dateInput.type = "date";
   dateInput.value = transaction.date || "";
+  dateInput.setAttribute("aria-label", "交易日期");
 
   const typeSelect = document.createElement("select");
+  typeSelect.setAttribute("aria-label", "交易类型");
   [["expense", "支出"], ["income", "收入"]].forEach(([value, label]) => {
     const option = document.createElement("option");
     option.value = value;
@@ -63,8 +65,10 @@ export function editTransaction(index, onChanged) {
   const itemInput = document.createElement("input");
   itemInput.value = transaction.item;
   itemInput.placeholder = "项目名称";
+  itemInput.setAttribute("aria-label", "交易项目");
 
   const categorySelect = document.createElement("select");
+  categorySelect.setAttribute("aria-label", "交易类别");
   ["餐饮", "住房", "交通", "购物", "娱乐", "教育", "工资", "其他"]
     .forEach(category => {
       const option = document.createElement("option");
@@ -79,6 +83,7 @@ export function editTransaction(index, onChanged) {
   amountInput.min = "0.01";
   amountInput.step = "0.01";
   amountInput.value = money(transaction.cents);
+  amountInput.setAttribute("aria-label", "交易金额");
 
   const saveButton = document.createElement("button");
   saveButton.type = "button";
