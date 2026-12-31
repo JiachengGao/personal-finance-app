@@ -104,6 +104,29 @@ export function generateAIReport() {
 
   const balanceCents = incomeCents - expenseCents;
   const budgetCents = getBudgets()[selectedMonth];
+  const savingsAccounts = getAccounts()
+    .filter(account => account.type === "savings");
+  const estimatedInterestCents = savingsAccounts.reduce(
+    (total, account) =>
+      total + Math.round(
+        account.balanceCents * account.aprBasisPoints / 120000
+      ),
+    0
+  );
+  const incomeIncludingEstimatedInterestCents =
+      incomeCents + estimatedInterestCents;
+  const balanceIncludingEstimatedInterestCents =
+      incomeIncludingEstimatedInterestCents - expenseCents;
+  const accountSummary = savingsAccounts
+    .map(account => {
+      const monthlyInterestCents = Math.round(
+        account.balanceCents * account.aprBasisPoints / 120000
+      );
+      return `${account.name}: 余额 $${money(account.balanceCents)}，` +
+        `APR ${(account.aprBasisPoints / 100).toFixed(2)}%，` +
+        `预计月利息收入 $${money(monthlyInterestCents)}`;
+    })
+    .join("\n");
   const categorySummary = Object.entries(categories)
     .sort((a, b) => b[1] - a[1])
     .map(([category, cents]) =>
@@ -120,10 +143,16 @@ export function generateAIReport() {
 请根据下面的财务数据，帮助我分析消费习惯。
 
 分析月份：${selectedMonth}
-总收入：$${(incomeCents / 100).toFixed(2)}
+总收入（含交易收入）：$${(incomeCents / 100).toFixed(2)}
+含预计储蓄利息的收入：$${(incomeIncludingEstimatedInterestCents / 100).toFixed(2)}
 总支出：$${(expenseCents / 100).toFixed(2)}
-月度结余：$${(balanceCents / 100).toFixed(2)}
+月度结余（交易）：$${(balanceCents / 100).toFixed(2)}
+含预计储蓄利息的结余：$${(balanceIncludingEstimatedInterestCents / 100).toFixed(2)}
 月度预算：${budgetText}
+预计储蓄账户月利息收入：$${(estimatedInterestCents / 100).toFixed(2)}
+
+储蓄账户：
+${accountSummary || "未设置储蓄账户"}
 
 消费分类：
 ${categorySummary || "本月没有支出记录"}

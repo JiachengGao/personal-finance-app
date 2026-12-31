@@ -9,6 +9,7 @@ const APP_SHELL = [
   "./js/budget.js",
   "./js/savings.js",
   "./js/storage.js",
+  "./js/ai.js",
   "./js/supabase-sync.js",
   "./js/toast.js",
   "./js/transactions.js",
