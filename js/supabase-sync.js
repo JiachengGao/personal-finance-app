@@ -1,6 +1,8 @@
 const SUPABASE_URL = "https://yvoiovvupdyakhlublue.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY =
   "sb_publishable_wQrgWw9k3wpuBYpHleq3BQ_AjoarSeD";
+const APP_URL =
+  "https://jiachenggao.github.io/personal-finance-app/";
 
 const statusElement = document.getElementById("cloudStatus");
 const loginButton = document.getElementById("cloudLoginButton");
@@ -123,7 +125,7 @@ loginButton.addEventListener("click", async () => {
     const { error } = await getClient().auth.signInWithOAuth({
       provider: "github",
       options: {
-        redirectTo: window.location.href
+        redirectTo: APP_URL
       }
     });
     if (error) throw error;
