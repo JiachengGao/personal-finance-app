@@ -6,7 +6,10 @@ import {
   validSavings,
   validRecurring,
   validAccount,
-  validGoal
+  validGoal,
+  parseCsv,
+  parseChaseCsv,
+  APP_STATE_KEY
 } from "./storage.js";
 import { money } from "./transactions.js";
 import { calculateMonthlyData } from "./analysis.js";
@@ -34,6 +37,16 @@ test("validGoal rejects malformed goal objects", !validGoal({
   targetCents: 10000,
   savedCents: null
 }));
+
+test("parseCsv handles quoted commas", parseCsv(
+  'Description,Amount\n"Coffee, Tea",12.34'
+)[1][0] === "Coffee, Tea");
+
+test("parseChaseCsv ignores card payment rows", parseChaseCsv(
+  "Transaction Date,Description,Category,Type,Amount\n" +
+  "12/31/2026,Coffee,Food & Drink,Sale,12.34\n" +
+  "12/31/2026,Card Payment,Payment,Payment,-100"
+).length === 1);
 
 test("validTransaction accepts an expense", validTransaction({
   date: "2026-12-17",
@@ -118,6 +131,7 @@ localStorage.setItem("personalFinance_v1", JSON.stringify([
 ]));
 localStorage.setItem("personalFinance_budgets_v1", "{}");
 localStorage.removeItem("personalFinance_savings_v1");
+localStorage.removeItem(APP_STATE_KEY);
 load();
 
 const monthly = calculateMonthlyData("2026-12");

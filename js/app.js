@@ -20,7 +20,6 @@ import {
   addRecurring,
   applyRecurringTransactions
 } from "./ui.js";
-import { updateFinalSummary } from "./analysis.js";
 
 function today() {
   const date = new Date();
@@ -37,7 +36,6 @@ function refresh() {
   filterTransactions();
   drawExpenseChart();
   renderBudgetAlert(data.expenseCents);
-  updateFinalSummary();
 }
 
 document.getElementById("date").value = today();
@@ -58,8 +56,6 @@ document.getElementById("budgetButton")
   .addEventListener("click", () => saveBudget(refresh));
 document.getElementById("month")
   .addEventListener("change", refresh);
-document.getElementById("summaryType")
-  .addEventListener("change", updateFinalSummary);
 document.getElementById("exportButton")
   .addEventListener("click", exportData);
 document.getElementById("importButton")
