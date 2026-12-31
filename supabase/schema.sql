@@ -6,6 +6,11 @@ create table if not exists public.app_state (
 
 alter table public.app_state enable row level security;
 
+revoke all on table public.app_state from anon, authenticated;
+grant select, insert, update, delete
+  on table public.app_state
+  to authenticated;
+
 drop policy if exists "Users can read own app state" on public.app_state;
 create policy "Users can read own app state"
   on public.app_state
