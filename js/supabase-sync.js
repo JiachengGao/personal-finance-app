@@ -21,6 +21,17 @@ function setSignedIn(signedIn) {
   logoutButton.hidden = !signedIn;
 }
 
+function hasMeaningfulState(state) {
+  return Boolean(state && (
+    state.transactions?.length ||
+    Object.keys(state.budgets || {}).length ||
+    state.savings ||
+    state.accounts?.length ||
+    state.goals?.length ||
+    state.recurring?.length
+  ));
+}
+
 function getClient() {
   if (!window.supabase) {
     throw new Error("Supabase 浏览器库未加载");
@@ -78,7 +89,12 @@ export async function syncCloudState(state, options = {}) {
     if (cloud && options.pull !== false) {
       const localUpdatedAt = state.updatedAt || "";
       const cloudUpdatedAt = cloud.updated_at || "";
-      if (!localUpdatedAt || cloudUpdatedAt > localUpdatedAt) {
+      const cloudIsNewer = !localUpdatedAt ||
+        cloudUpdatedAt > localUpdatedAt;
+      const localIsEmpty = !hasMeaningfulState(state);
+      const cloudHasData = hasMeaningfulState(cloud.state);
+
+      if (cloudHasData && (localIsEmpty || cloudIsNewer)) {
         if (options.confirm === false ||
             confirm("云端有更新的数据。是否用云端数据替换本设备的数据？")) {
           window.dispatchEvent(new CustomEvent("finance-cloud-state", {
