@@ -2,7 +2,7 @@ import { generateAIReport } from "./analysis.js";
 
 const GEMINI_ENDPOINT =
   "https://generativelanguage.googleapis.com/v1beta/models/" +
-  "gemini-2.0-flash:generateContent";
+  "gemini-3.8-flash:generateContent";
 
 export async function generateDirectAiAnalysis() {
   const keyInput = document.getElementById("aiApiKey");
