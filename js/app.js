@@ -29,7 +29,6 @@ import {
 } from "./ui.js";
 import {
   initializeSupabaseSync,
-  syncCloudState,
   pullCloudState,
   pushCloudState
 } from "./supabase-sync.js";
@@ -132,10 +131,6 @@ window.addEventListener("finance-request-cloud-sync", () => {
   pushCloudState(getStateSnapshot());
 });
 
-window.addEventListener("finance-state-changed", event => {
-  syncCloudState(event.detail, { pull: false }).catch(() => {});
-});
-
 window.addEventListener("finance-cloud-state", event => {
   try {
     replaceStateFromCloud(event.detail);
@@ -182,10 +177,6 @@ document.getElementById("newAccountType")
 initTheme();
 load();
 initializeSupabaseSync();
-syncCloudState(getStateSnapshot(), { pull: true }).catch(() => {});
-window.addEventListener("online", () => {
-  syncCloudState(getStateSnapshot()).catch(() => {});
-});
 document.getElementById("undoRestoreButton").hidden =
   !localStorage.getItem(RESTORE_SNAPSHOT_KEY);
 applyRecurringTransactions(document.getElementById("month").value);

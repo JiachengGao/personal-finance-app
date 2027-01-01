@@ -167,9 +167,6 @@ export function save() {
       recurring
     };
     localStorage.setItem(APP_STATE_KEY, JSON.stringify(state));
-    window.dispatchEvent(new CustomEvent("finance-state-changed", {
-      detail: state
-    }));
     const status = document.getElementById("status");
     if (status) status.textContent =
       "已自动保存，请定期下载备份。";
