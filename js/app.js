@@ -29,7 +29,9 @@ import {
 } from "./ui.js";
 import {
   initializeSupabaseSync,
-  syncCloudState
+  syncCloudState,
+  pullCloudState,
+  pushCloudState
 } from "./supabase-sync.js";
 
 function today() {
@@ -127,7 +129,7 @@ document.getElementById("undoRestoreButton")
   );
 
 window.addEventListener("finance-request-cloud-sync", () => {
-  syncCloudState(getStateSnapshot());
+  pushCloudState(getStateSnapshot());
 });
 
 window.addEventListener("finance-state-changed", event => {

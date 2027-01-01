@@ -6,7 +6,8 @@ const APP_URL =
 
 const statusElement = document.getElementById("cloudStatus");
 const loginButton = document.getElementById("cloudLoginButton");
-const syncButton = document.getElementById("cloudSyncButton");
+const pullButton = document.getElementById("cloudPullButton");
+const pushButton = document.getElementById("cloudPushButton");
 const logoutButton = document.getElementById("cloudLogoutButton");
 
 let client = null;
@@ -20,7 +21,8 @@ function setStatus(message) {
 
 function setSignedIn(signedIn) {
   loginButton.hidden = signedIn;
-  syncButton.hidden = !signedIn;
+  pullButton.hidden = !signedIn;
+  pushButton.hidden = !signedIn;
   logoutButton.hidden = !signedIn;
 }
 
@@ -33,6 +35,10 @@ function hasMeaningfulState(state) {
     state.goals?.length ||
     state.recurring?.length
   ));
+}
+
+function statesMatch(left, right) {
+  return JSON.stringify(left || {}) === JSON.stringify(right || {});
 }
 
 function getClient() {
@@ -110,7 +116,32 @@ export async function syncCloudState(state, options = {}) {
       const localIsEmpty = !hasMeaningfulState(state);
       const cloudHasData = hasMeaningfulState(cloud.state);
 
-      if (cloudHasData && (localIsEmpty || cloudIsNewer)) {
+      const bothHaveDifferentData =
+        hasMeaningfulState(state) &&
+        cloudHasData &&
+        !statesMatch(state, cloud.state);
+
+      if (bothHaveDifferentData) {
+        const uploadLocal = confirm(
+          "本设备和云端都有不同的数据。\n\n" +
+          "确定要用本设备数据覆盖云端吗？\n" +
+          "取消后不会修改云端或本设备。"
+        );
+        if (!uploadLocal) {
+          const useCloud = confirm(
+            "是否改为用云端数据替换本设备数据？"
+          );
+          if (useCloud) {
+            window.dispatchEvent(new CustomEvent("finance-cloud-state", {
+              detail: cloud.state
+            }));
+            setStatus("已从云端加载数据。");
+          } else {
+            setStatus("检测到云端/本地冲突，已暂停同步。请先下载备份。");
+          }
+          return false;
+        }
+      } else if (cloudHasData && (localIsEmpty || cloudIsNewer)) {
         if (options.confirm === false ||
             confirm("云端有更新的数据。是否用云端数据替换本设备的数据？")) {
           window.dispatchEvent(new CustomEvent("finance-cloud-state", {
@@ -120,6 +151,7 @@ export async function syncCloudState(state, options = {}) {
           return true;
         }
       }
+
     }
 
     await saveCloudState(state);
@@ -143,6 +175,50 @@ export async function syncCloudState(state, options = {}) {
   }
 }
 
+export async function pullCloudState() {
+  try {
+    const session = await getSession();
+    if (!session) {
+      setStatus("请先使用 GitHub 登录。");
+      return false;
+    }
+    currentUser = session.user;
+    const cloud = await loadCloudState();
+    if (!cloud) {
+      setStatus("云端暂无数据。");
+      return false;
+    }
+    if (!confirm("从云端拉取数据会替换本设备当前数据。是否继续？")) {
+      return false;
+    }
+    window.dispatchEvent(new CustomEvent("finance-cloud-state", {
+      detail: cloud.state
+    }));
+    setStatus("已从云端拉取数据。");
+    return true;
+  } catch (error) {
+    setStatus(`拉取云端数据失败：${error.message}`);
+    return false;
+  }
+}
+
+export async function pushCloudState(state) {
+  try {
+    const session = await getSession();
+    if (!session) {
+      setStatus("请先使用 GitHub 登录。");
+      return false;
+    }
+    currentUser = session.user;
+    await saveCloudState(state);
+    setStatus("已将本设备数据推送到云端。");
+    return true;
+  } catch (error) {
+    setStatus(`推送云端数据失败：${error.message}`);
+    return false;
+  }
+}
+
 loginButton.addEventListener("click", async () => {
   try {
     const { error } = await getClient().auth.signInWithOAuth({
@@ -157,7 +233,9 @@ loginButton.addEventListener("click", async () => {
   }
 });
 
-syncButton.addEventListener("click", () => {
+pullButton.addEventListener("click", () => pullCloudState());
+
+pushButton.addEventListener("click", () => {
   window.dispatchEvent(new CustomEvent("finance-request-cloud-sync"));
 });
 
