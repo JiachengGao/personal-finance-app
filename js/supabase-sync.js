@@ -12,6 +12,7 @@ const logoutButton = document.getElementById("cloudLogoutButton");
 let client = null;
 let currentUser = null;
 let syncInProgress = false;
+let pendingSync = null;
 
 function setStatus(message) {
   statusElement.textContent = message;
@@ -87,7 +88,10 @@ async function saveCloudState(state) {
 }
 
 export async function syncCloudState(state, options = {}) {
-  if (syncInProgress) return false;
+  if (syncInProgress) {
+    pendingSync = { state, options };
+    return false;
+  }
   syncInProgress = true;
   try {
     const session = await getSession();
@@ -131,6 +135,11 @@ export async function syncCloudState(state, options = {}) {
     return false;
   } finally {
     syncInProgress = false;
+    if (pendingSync) {
+      const next = pendingSync;
+      pendingSync = null;
+      syncCloudState(next.state, next.options).catch(() => {});
+    }
   }
 }
 
