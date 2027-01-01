@@ -63,22 +63,42 @@ export function startVoiceTransaction() {
   recognition.lang = "zh-CN";
   recognition.interimResults = false;
   recognition.maxAlternatives = 1;
+  recognition.continuous = false;
   status.textContent = "正在听，请说出交易，例如：我花了20美元吃饭";
 
+  let finished = false;
+
   recognition.addEventListener("result", async event => {
+    finished = true;
     const transcript = event.results[0][0].transcript.trim();
     status.textContent = `识别到：${transcript}`;
     await parseVoiceTransaction(transcript, apiKey);
   });
   recognition.addEventListener("error", event => {
-    status.textContent = `语音识别失败：${event.error}`;
+    finished = true;
+    const messages = {
+      aborted: "语音识别被中止。请保持页面前台，授予麦克风权限后重试。",
+      notallowed: "麦克风权限被拒绝，请在浏览器或 iOS 设置中允许麦克风。",
+      servicenotallowed: "浏览器不允许语音识别服务，请检查 iOS Safari 设置。",
+      network: "语音识别需要网络连接，请检查网络后重试。",
+      noSpeech: "未检测到语音，请靠近麦克风并重试。",
+      audioCapture: "无法使用麦克风，请检查麦克风是否被占用。",
+      noMatch: "未能识别语音，请清楚地重试。",
+      unsupported: "当前浏览器不支持语音识别。"
+    };
+    status.textContent =
+      `语音识别失败：${messages[event.error] || event.error}`;
   });
   recognition.addEventListener("end", () => {
-    if (status.textContent.startsWith("正在听")) {
+    if (!finished && status.textContent.startsWith("正在听")) {
       status.textContent = "未识别到语音，请重试。";
     }
   });
-  recognition.start();
+  try {
+    recognition.start();
+  } catch (error) {
+    status.textContent = `无法启动语音识别：${error.message}`;
+  }
 }
 
 async function parseVoiceTransaction(transcript, apiKey) {
