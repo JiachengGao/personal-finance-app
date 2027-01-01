@@ -22,6 +22,7 @@ async function requestGemini(prompt, options = {}) {
 let mediaRecorder = null;
 let voiceChunks = [];
 let voiceTimer = null;
+let microphoneStream = null;
 
 function blobToBase64(blob) {
   return new Promise((resolve, reject) => {
@@ -170,6 +171,10 @@ export async function startVoiceTransaction() {
     return;
   }
 
+  if (microphoneStream && !microphoneStream.active) {
+    microphoneStream = null;
+  }
+
   if (!navigator.mediaDevices?.getUserMedia ||
       !window.MediaRecorder) {
     status.textContent = "当前浏览器不支持麦克风录音。";
@@ -177,9 +182,10 @@ export async function startVoiceTransaction() {
   }
 
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({
-      audio: true
-    });
+    const stream = microphoneStream?.active
+      ? microphoneStream
+      : await navigator.mediaDevices.getUserMedia({ audio: true });
+    microphoneStream = stream;
     const supportedType = [
       "audio/mp4",
       "audio/webm;codecs=opus",
@@ -196,7 +202,6 @@ export async function startVoiceTransaction() {
     mediaRecorder.addEventListener("stop", () => {
       window.clearTimeout(voiceTimer);
       voiceTimer = null;
-      stream.getTracks().forEach(track => track.stop());
       const mimeType =
         mediaRecorder.mimeType || supportedType || "audio/webm";
       const blob = new Blob(voiceChunks, { type: mimeType });
