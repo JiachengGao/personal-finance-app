@@ -137,6 +137,9 @@ window.addEventListener("finance-state-changed", event => {
 window.addEventListener("finance-cloud-state", event => {
   try {
     replaceStateFromCloud(event.detail);
+    renderAccounts();
+    renderGoals();
+    renderRecurring();
     refresh();
   } catch (error) {
     alert(`加载云端数据失败：${error.message}`);
