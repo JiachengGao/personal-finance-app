@@ -234,9 +234,19 @@ function applyState(state) {
 }
 
 export function getStateSnapshot() {
+  let storedUpdatedAt = null;
+  try {
+    const stored = JSON.parse(
+      localStorage.getItem(APP_STATE_KEY) || "null"
+    );
+    storedUpdatedAt = stored?.updatedAt || null;
+  } catch {
+    storedUpdatedAt = null;
+  }
+
   return {
     version: 4,
-    updatedAt: new Date().toISOString(),
+    updatedAt: storedUpdatedAt || new Date().toISOString(),
     transactions,
     budgets,
     savings,
