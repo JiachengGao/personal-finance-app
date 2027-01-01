@@ -54,6 +54,19 @@ function getClient() {
   return client;
 }
 
+export async function invokeGeminiProxy(payload) {
+  const session = await getSession();
+  if (!session) {
+    throw new Error("请先使用 GitHub 登录后再使用 AI。");
+  }
+
+  const { data, error } = await getClient().functions.invoke("gemini-ai", {
+    body: payload
+  });
+  if (error) throw error;
+  return data;
+}
+
 async function getSession() {
   const { data, error } = await getClient().auth.getSession();
   if (error) throw error;

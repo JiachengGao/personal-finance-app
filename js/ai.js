@@ -1,12 +1,5 @@
 import { generateAIReport } from "./analysis.js";
-
-const GEMINI_ENDPOINT =
-  "https://generativelanguage.googleapis.com/v1beta/models/" +
-  "gemini-3.5-flash-lite:generateContent";
-
-function getApiKey() {
-  return document.getElementById("aiApiKey").value.trim();
-}
+import { invokeGeminiProxy } from "./supabase-sync.js";
 
 function getTodayDate() {
   const now = new Date();
@@ -16,31 +9,14 @@ function getTodayDate() {
   return `${year}-${month}-${day}`;
 }
 
-async function requestGemini(prompt, apiKey) {
-  const response = await fetch(GEMINI_ENDPOINT, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-goog-api-key": apiKey
-    },
-    body: JSON.stringify({
-      contents: [{
-        parts: [{ text: prompt }]
-      }],
-      generationConfig: {
-        responseMimeType: "application/json"
-      }
-    })
+async function requestGemini(prompt, options = {}) {
+  const data = await invokeGeminiProxy({
+    prompt,
+    audioBase64: options.audioBase64,
+    mimeType: options.mimeType,
+    structuredOutput: options.structuredOutput === true
   });
-
-  const data = await response.json();
-  if (!response.ok) {
-    throw new Error(data.error?.message || `HTTP ${response.status}`);
-  }
-  return data.candidates?.[0]?.content?.parts
-    ?.map(part => part.text || "")
-    .join("\n")
-    ?.trim();
+  return data.text;
 }
 
 let mediaRecorder = null;
@@ -59,7 +35,7 @@ function blobToBase64(blob) {
   });
 }
 
-async function parseRecordedVoice(blob, mimeType, apiKey) {
+async function parseRecordedVoice(blob, mimeType) {
   const status = document.getElementById("voiceTransactionStatus");
   const button = document.getElementById("voiceTransactionButton");
   status.textContent = "正在将录音发送给 Google Gemini...";
@@ -86,39 +62,11 @@ async function parseRecordedVoice(blob, mimeType, apiKey) {
 “定期支出”“每月支付”“每年支付”使用 recurring。
 日期没有明确说明时使用今天日期。
 `;
-    const response = await fetch(GEMINI_ENDPOINT, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": apiKey
-      },
-      body: JSON.stringify({
-        contents: [{
-          parts: [
-            { text: prompt },
-            {
-              inline_data: {
-                mime_type: mimeType,
-                data: audioBase64
-              }
-            }
-          ]
-        }],
-        generationConfig: {
-          responseMimeType: "application/json"
-        }
-      })
+    const text = await requestGemini(prompt, {
+      audioBase64,
+      mimeType,
+      structuredOutput: true
     });
-
-    const data = await response.json();
-    if (!response.ok) {
-      throw new Error(data.error?.message || `HTTP ${response.status}`);
-    }
-
-    const text = data.candidates?.[0]?.content?.parts
-      ?.map(part => part.text || "")
-      .join("\n")
-      ?.trim();
     const parsed = JSON.parse(text.replace(/^```(?:json)?\s*/i, "")
       .replace(/\s*```$/, ""));
     if (parsed.operation === "account") {
@@ -215,13 +163,6 @@ function applyVoiceRecurring(parsed) {
 export async function startVoiceTransaction() {
   const status = document.getElementById("voiceTransactionStatus");
   const button = document.getElementById("voiceTransactionButton");
-  const apiKey = getApiKey();
-
-  if (!apiKey) {
-    status.textContent =
-      "请先在 AI 财务分析助手中输入 Google Gemini API Key。";
-    return;
-  }
 
   if (mediaRecorder && mediaRecorder.state === "recording") {
     mediaRecorder.stop();
@@ -259,7 +200,7 @@ export async function startVoiceTransaction() {
       const mimeType =
         mediaRecorder.mimeType || supportedType || "audio/webm";
       const blob = new Blob(voiceChunks, { type: mimeType });
-      parseRecordedVoice(blob, mimeType, apiKey);
+      parseRecordedVoice(blob, mimeType);
     });
     mediaRecorder.start();
     button.textContent = "⏹ 停止录音并解析";
@@ -294,7 +235,9 @@ async function parseVoiceTransaction(transcript, apiKey) {
 
   try {
     status.textContent = "正在解析语音交易...";
-    const text = await requestGemini(prompt, apiKey);
+    const text = await requestGemini(prompt, {
+      structuredOutput: true
+    });
     const parsed = JSON.parse(text.replace(/^```(?:json)?\s*/i, "")
       .replace(/\s*```$/, ""));
     const categorySelect = document.getElementById("category");
@@ -325,15 +268,8 @@ async function parseVoiceTransaction(transcript, apiKey) {
 }
 
 export async function generateDirectAiAnalysis() {
-  const keyInput = document.getElementById("aiApiKey");
   const result = document.getElementById("aiResult");
   let prompt = document.getElementById("aiReport").value;
-  const apiKey = getApiKey();
-
-  if (!apiKey) {
-    result.textContent = "请先输入 Google Gemini API Key。";
-    return;
-  }
 
   if (!prompt) {
     generateAIReport();
@@ -345,28 +281,7 @@ export async function generateDirectAiAnalysis() {
   result.textContent = "正在请求 Google Gemini...";
 
   try {
-    const response = await fetch(GEMINI_ENDPOINT, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": apiKey
-      },
-      body: JSON.stringify({
-        contents: [{
-          parts: [{ text: prompt }]
-        }]
-      })
-    });
-
-    const data = await response.json();
-    if (!response.ok) {
-      throw new Error(data.error?.message || `HTTP ${response.status}`);
-    }
-
-    const text = data.candidates?.[0]?.content?.parts
-      ?.map(part => part.text || "")
-      .join("\n")
-      ?.trim();
+    const text = await requestGemini(prompt);
     result.textContent = text || "AI 未返回可用分析。";
   } catch (error) {
     console.error("Gemini request failed:", error);

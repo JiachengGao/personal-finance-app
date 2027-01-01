@@ -217,10 +217,7 @@
       <summary>🤖 AI 财务分析助手</summary>
       <div class="details-content">
         <p>报告包含本月收入、支出、结余、分类和预计储蓄利息。直接调用外部 AI 时会发送这些数据。</p>
-        <label for="aiApiKey">Google Gemini API Key：</label>
-        <input id="aiApiKey" type="password" autocomplete="off"
-               placeholder="仅用于本次浏览器会话">
-        <p>浏览器内直接使用 API Key 会暴露给能够检查该设备或页面的人。免费额度和可用性由 Google 决定。</p>
+        <p>AI 请求通过登录后的 Supabase 安全代理发送，Gemini API Key 不会保存在此页面或浏览器。</p>
         <button id="aiAnalysisButton" type="button">生成 AI 财务报告</button>
         <button id="aiDirectButton" type="button">直接生成 AI 分析</button>
         <h3>AI 分析提示词</h3>
