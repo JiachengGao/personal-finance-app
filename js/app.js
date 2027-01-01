@@ -10,7 +10,10 @@ import {
   replaceStateFromCloud,
   getStateSnapshot
 } from "./storage.js";
-import { generateDirectAiAnalysis } from "./ai.js";
+import {
+  generateDirectAiAnalysis,
+  startVoiceTransaction
+} from "./ai.js";
 import { addTransaction, renderTransactions } from "./transactions.js";
 import { saveBudget } from "./budget.js";
 import { updateMonthlyAnalysis, generateAIReport } from "./analysis.js";
@@ -156,6 +159,8 @@ document.getElementById("aiAnalysisButton")
   .addEventListener("click", generateAIReport);
 document.getElementById("aiDirectButton")
   .addEventListener("click", generateDirectAiAnalysis);
+document.getElementById("voiceTransactionButton")
+  .addEventListener("click", startVoiceTransaction);
 document.getElementById("transactionSearch")
   .addEventListener("input", filterTransactions);
 document.getElementById("transactionTypeFilter")
